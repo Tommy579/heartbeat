@@ -1,0 +1,44 @@
+{
+  "name": "heartbeat",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Heartbeat — uptime & cron monitoring (dead man's switch + HTTP checks)",
+  "workspaces": [
+    "worker"
+  ],
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build && npm run build:worker",
+    "build:worker": "npm run build --workspace worker",
+    "preview": "astro preview",
+    "start": "node ./dist/server/entry.mjs",
+    "worker": "npm run start --workspace worker",
+    "worker:dev": "npm run dev --workspace worker",
+    "typecheck": "astro check && tsc -p worker/tsconfig.json --noEmit && tsc -p tsconfig.test.json --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:unit": "vitest run tests/unit",
+    "test:integration": "vitest run tests/integration",
+    "db:migrate": "node scripts/migrate.mjs"
+  },
+  "dependencies": {
+    "@astrojs/node": "^11.1.14",
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.119.2",
+    "astro": "^7.4.13",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.4",
+    "@electric-sql/pglite": "^0.6.1",
+    "@types/node": "^24.0.0",
+    "@types/pg": "^8.23.1",
+    "pg": "^8.23.1",
+    "typescript": "^5.9.0",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=22.23.4"
+  }
+}

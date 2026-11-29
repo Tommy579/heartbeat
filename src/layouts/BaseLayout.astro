@@ -1,0 +1,112 @@
+---
+import '../styles/global.css';
+import type { User } from '@supabase/supabase-js';
+
+interface Props {
+  title?: string;
+  description?: string;
+  user?: User | null;
+}
+
+const {
+  title = 'Heartbeat — surveillance uptime & cron',
+  description = 'Heartbeat surveille vos jobs cron et vos API : ping entrant, checks HTTP, incidents et alertes Telegram / webhook.',
+  user = Astro.locals.user,
+} = Astro.props;
+
+const env = Astro.locals.env;
+const siteUrl = env?.siteUrl ?? 'http://localhost:4321';
+const defaultDescription =
+  'Monitoring dead man’s switch et uptime HTTP. Soyez alerté quand votre cron ne tourne plus.';
+---
+
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description || defaultDescription} />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#080b10" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description || defaultDescription} />
+    <meta property="og:url" content={siteUrl} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="canonical" href={siteUrl} />
+  </head>
+  <body
+    data-supabase-url={env?.supabaseUrl ?? ''}
+    data-supabase-anon={env?.supabaseAnonKey ?? ''}
+    data-site-url={siteUrl}
+    data-user-id={user?.id ?? ''}
+  >
+    <a class="sr-only" href="#main">Aller au contenu</a>
+    <header class="topbar">
+      <div class="container topbar-inner">
+        <a class="brand" href="/">
+          <span class="brand-mark" aria-hidden="true">♥</span>
+          <span>Heartbeat</span>
+        </a>
+        <nav class="nav-links" aria-label="Navigation principale">
+          {
+            user ? (
+              <>
+                <a href="/dashboard">Tableau de bord</a>
+                <a href="/dashboard/billing">Facturation</a>
+              </>
+            ) : (
+              <>
+                <a href="/#features">Fonctionnalités</a>
+                <a href="/#pricing">Tarifs</a>
+              </>
+            )
+          }
+        </nav>
+        <div class="topbar-actions">
+          {
+            user ? (
+              <>
+                <span class="user-chip" title={user.email ?? ''}>
+                  <span>{user.email}</span>
+                </span>
+                <form method="post" action="/auth/signout">
+                  <button class="btn btn-ghost btn-sm" type="submit">Déconnexion</button>
+                </form>
+              </>
+            ) : (
+              <>
+                <a class="btn btn-ghost btn-sm" href="/login">Connexion</a>
+                <a class="btn btn-primary btn-sm" href="/signup">Créer un compte</a>
+              </>
+            )
+          }
+        </div>
+      </div>
+    </header>
+
+    {
+      !env && (
+        <div class="container" style="padding-top:1rem">
+          <div class="notice notice-warn">
+            Configuration incomplète : renseignez <code>PUBLIC_SUPABASE_URL</code>,
+            <code>PUBLIC_SUPABASE_ANON_KEY</code> et <code>SUPABASE_SERVICE_ROLE_KEY</code>
+            (voir <code>.env.example</code> et le README).
+          </div>
+        </div>
+      )
+    }
+
+    <main id="main">
+      <slot />
+    </main>
+
+    <footer class="footer">
+      <div class="container footer-inner">
+        <span>Heartbeat v{env?.version ?? '1.0.0'} — dead man’s switch &amp; uptime</span>
+        <span>Astro SSR · Supabase · worker Node</span>
+      </div>
+    </footer>
+  </body>
+</html>

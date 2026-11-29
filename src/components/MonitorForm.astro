@@ -1,0 +1,288 @@
+---
+import { formatInterval } from '../lib/format';
+import type { MonitorDto } from '../lib/types';
+
+interface Props {
+  mode: 'create' | 'edit';
+  monitor?: MonitorDto;
+  plan: 'free' | 'pro';
+  minIntervalSec: number;
+  maxMonitors: number;
+  used: number;
+}
+
+const { mode, monitor, plan, minIntervalSec, maxMonitors, used } = Astro.props;
+const canCreate = mode === 'edit' || used < maxMonitors;
+const kind = monitor?.kind ?? 'ping';
+const presets = [30, 60, 120, 300, 600, 900, 1800, 3600, 21_600, 86_400];
+const intervals = [...new Set([...(monitor ? [monitor.interval_sec] : []), ...presets])].sort((a, b) => a - b);
+const currentInterval = monitor?.interval_sec ?? Math.max(minIntervalSec, 300);
+const quotaFull = used >= maxMonitors;
+---
+
+{
+  mode === 'create' && !canCreate ? (
+    <div class="panel panel-accent">
+      <h3>Quota de monitors atteint</h3>
+      <p>
+        Votre plan {plan === 'pro' ? 'Pro' : 'Free'} autorise {maxMonitors} monitors ({used} utilisés).
+        Passez au plan Pro pour en créer jusqu’à 50 et descendre à 30 s d’intervalle.
+      </p>
+      <a class="btn btn-primary" href="/dashboard/billing">Passer Pro</a>
+    </div>
+  ) : (
+    <form
+      class="stack"
+      data-monitor-form
+      data-mode={mode}
+      data-monitor-id={monitor?.id ?? ''}
+      data-kind={kind}
+      data-min-interval={minIntervalSec}
+      novalidate
+    >
+      <div class="row-between" style="margin-bottom:.2rem">
+        <h3 style="margin:0">{mode === 'create' ? 'Nouveau monitor' : 'Modifier le monitor'}</h3>
+        {mode === 'create' && (
+          <span class={`badge ${quotaFull ? 'badge-warn' : 'badge-idle'}`}>{used} / {maxMonitors} monitors</span>
+        )}
+      </div>
+
+      <div class="form-error" data-form-error role="alert"></div>
+      <div class="form-success" data-form-success role="status"></div>
+
+      <div class="field">
+        <label for="name">Nom</label>
+        <input
+          id="name"
+          name="name"
+          value={monitor?.name ?? ''}
+          maxlength="100"
+          placeholder="Sauvegarde quotidienne"
+          required
+        />
+        <span class="field-hint">Visible uniquement par vous (1 à 100 caractères).</span>
+      </div>
+
+      {
+        mode === 'create' ? (
+          <div class="field">
+            <label for="kind">Type de surveillance</label>
+            <select id="kind" name="kind">
+              <option value="ping" selected={kind === 'ping'}>Ping entrant (dead man’s switch)</option>
+              <option value="http" selected={kind === 'http'}>Check HTTP (uptime)</option>
+            </select>
+            <span class="field-hint">
+              Ping : votre job appelle l’URL fournie. HTTP : Heartbeat appelle votre URL à la cadence choisie.
+            </span>
+          </div>
+        ) : (
+          <div class="row" style="gap:.5rem">
+            <span class="badge badge-idle">{kind === 'http' ? 'Check HTTP' : 'Ping entrant'}</span>
+            <span class="faint small">Le type n’est pas modifiable après création.</span>
+          </div>
+        )
+      }
+
+      <div class="field" data-http-only hidden={kind !== 'http'}>
+        <label for="target_url">URL cible</label>
+        <input
+          id="target_url"
+          name="target_url"
+          type="url"
+          value={monitor?.target_url ?? ''}
+          placeholder="https://api.example.com/health"
+        />
+        <span class="field-hint">http(s) uniquement. Les cibles privées sont refusées par le worker.</span>
+      </div>
+
+      <div class="field-row" data-http-only hidden={kind !== 'http'}>
+        <div class="field">
+          <label for="http_method">Méthode</label>
+          <select id="http_method" name="http_method">
+            {['GET', 'HEAD', 'POST'].map((method) => (
+              <option value={method} selected={(monitor?.http_method ?? 'GET') === method}>{method}</option>
+            ))}
+          </select>
+        </div>
+        <div class="field">
+          <label for="expected_status">Statut attendu</label>
+          <input
+            id="expected_status"
+            name="expected_status"
+            type="number"
+            min="100"
+            max="599"
+            value={monitor?.expected_status ?? 200}
+          />
+        </div>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="interval_sec">Intervalle</label>
+          <select id="interval_sec" name="interval_sec">
+            {
+              intervals.map((value) => (
+                <option
+                  value={value}
+                  selected={value === currentInterval}
+                  disabled={value < minIntervalSec}
+                >
+                  {formatInterval(value)}
+                  {value < minIntervalSec ? ' — Pro' : ''}
+                </option>
+              ))
+            }
+          </select>
+          <span class="field-hint">
+            {plan === 'free'
+              ? 'Plan Free : 5 min minimum. Pro : 30 s.'
+              : 'Plan Pro : 30 s minimum.'}
+          </span>
+        </div>
+
+        <div class="field">
+          <label for="grace_sec">Fenêtre de grâce</label>
+          <input
+            id="grace_sec"
+            name="grace_sec"
+            type="number"
+            min="0"
+            max="3600"
+            value={monitor?.grace_sec ?? 60}
+          />
+          <span class="field-hint">Délai avant de considérer un signal manquant (0–3600 s).</span>
+        </div>
+      </div>
+
+      {
+        mode === 'edit' && (
+          <label class="switch">
+            <input type="checkbox" name="paused" checked={monitor?.paused ?? false} />
+            Mettre en pause (aucune évaluation, aucun incident ouvert)
+          </label>
+        )
+      }
+
+      <div class="row" style="margin-top:.4rem">
+        <button class="btn btn-primary" type="submit" data-submit>
+          {mode === 'create' ? 'Créer le monitor' : 'Enregistrer'}
+        </button>
+        {mode === 'create' ? (
+          <span class="faint small">Le monitor démarre en attente jusqu’au premier ping.</span>
+        ) : (
+          <a class="btn btn-ghost" href={`/dashboard/monitors/${monitor?.id}`}>Annuler</a>
+        )}
+      </div>
+    </form>
+  )
+}
+
+<script>
+  const forms = document.querySelectorAll<HTMLFormElement>('form[data-monitor-form]');
+
+  forms.forEach((form) => {
+    const errorBox = form.querySelector<HTMLElement>('[data-form-error]');
+    const successBox = form.querySelector<HTMLElement>('[data-form-success]');
+    const submit = form.querySelector<HTMLButtonElement>('[data-submit]');
+    const kindSelect = form.querySelector<HTMLSelectElement>('select[name="kind"]');
+    const minInterval = Number(form.dataset.minInterval ?? 0);
+
+    const syncKind = () => {
+      const kind = kindSelect?.value ?? form.dataset.kind ?? 'ping';
+      form.querySelectorAll<HTMLElement>('[data-http-only]').forEach((element) => {
+        element.hidden = kind !== 'http';
+      });
+      const target = form.querySelector<HTMLInputElement>('input[name="target_url"]');
+      if (target) target.required = kind === 'http';
+    };
+
+    kindSelect?.addEventListener('change', syncKind);
+    syncKind();
+
+    const showError = (message: string, details?: Record<string, string>) => {
+      if (!errorBox) return;
+      const extra = details ? ` (${Object.entries(details).map(([k, v]) => `${k}: ${v}`).join(', ')})` : '';
+      errorBox.textContent = message + extra;
+      errorBox.classList.add('visible');
+      successBox?.classList.remove('visible');
+    };
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      errorBox?.classList.remove('visible');
+      successBox?.classList.remove('visible');
+
+      const mode = form.dataset.mode ?? 'create';
+      const id = form.dataset.monitorId ?? '';
+      const data = new FormData(form);
+      const kind = kindSelect?.value ?? form.dataset.kind ?? 'ping';
+
+      const name = String(data.get('name') ?? '').trim();
+      const interval = Number(data.get('interval_sec'));
+      const grace = Number(data.get('grace_sec'));
+
+      if (name.length === 0) return showError('Le nom est requis.');
+      if (minInterval > 0 && interval < minInterval) {
+        return showError(`Intervalle minimum de votre plan : ${minInterval} s.`);
+      }
+
+      const payload: Record<string, unknown> = { name, interval_sec: interval, grace_sec: grace };
+
+      if (mode === 'create') {
+        payload.kind = kind;
+        if (kind === 'http') {
+          payload.target_url = String(data.get('target_url') ?? '').trim();
+          payload.http_method = String(data.get('http_method') ?? 'GET');
+          payload.expected_status = Number(data.get('expected_status') ?? 200);
+        }
+      } else {
+        payload.paused = data.get('paused') === 'on';
+        if (kind === 'http') {
+          payload.target_url = String(data.get('target_url') ?? '').trim();
+          payload.http_method = String(data.get('http_method') ?? 'GET');
+          payload.expected_status = Number(data.get('expected_status') ?? 200);
+        }
+      }
+
+      if (submit) {
+        submit.disabled = true;
+        submit.textContent = 'Enregistrement…';
+      }
+
+      try {
+        const response = await fetch(mode === 'create' ? '/api/monitors' : `/api/monitors/${id}`, {
+          method: mode === 'create' ? 'POST' : 'PATCH',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(payload),
+          credentials: 'same-origin',
+        });
+        const body = (await response.json().catch(() => null)) as
+          | { error?: { message?: string; details?: Record<string, string> }; id?: string }
+          | null;
+
+        if (!response.ok) {
+          showError(body?.error?.message ?? `Erreur ${response.status}`, body?.error?.details);
+          return;
+        }
+
+        if (mode === 'create' && body?.id) {
+          window.location.href = `/dashboard/monitors/${body.id}`;
+          return;
+        }
+        if (successBox) {
+          successBox.textContent = 'Modifications enregistrées.';
+          successBox.classList.add('visible');
+        }
+        window.setTimeout(() => window.location.reload(), 700);
+      } catch {
+        showError('Réseau indisponible, réessayez.');
+      } finally {
+        if (submit) {
+          submit.disabled = false;
+          submit.textContent = mode === 'create' ? 'Créer le monitor' : 'Enregistrer';
+        }
+      }
+    });
+  });
+</script>

@@ -1,0 +1,198 @@
+---
+import DashboardLayout from '../../layouts/DashboardLayout.astro';
+import MonitorCard from '../../components/MonitorCard.astro';
+import MonitorForm from '../../components/MonitorForm.astro';
+import { getAdminClient } from '../../lib/supabase';
+import { countMonitors, getProfile, listMonitors } from '../../lib/monitors';
+import { quotaSnapshot } from '../../../shared/plan';
+import { formatDateTime } from '../../lib/format';
+
+const env = Astro.locals.env;
+const user = Astro.locals.user;
+if (!env || !user) return Astro.redirect('/login?next=/dashboard');
+
+const admin = getAdminClient(env);
+const [profile, used] = await Promise.all([getProfile(admin, user.id), countMonitors(admin, user.id)]);
+const quota = quotaSnapshot(profile, used);
+const result = await listMonitors(admin, user.id, env, { limit: 100 });
+
+const ids = result.data.map((monitor) => monitor.id);
+const sparks = new Map<string, boolean[]>();
+if (ids.length > 0) {
+  const { data } = await admin
+    .from('ping_events')
+    .select('monitor_id, ok, received_at')
+    .in('monitor_id', ids)
+    .order('received_at', { ascending: false })
+    .limit(2000);
+  for (const row of (data ?? []) as Array<{ monitor_id: string; ok: boolean }>) {
+    const list = sparks.get(row.monitor_id) ?? [];
+    if (list.length < 48) list.push(row.ok);
+    sparks.set(row.monitor_id, list);
+  }
+  for (const [key, value] of sparks) sparks.set(key, value.reverse());
+}
+
+const monitors = result.data;
+const upCount = monitors.filter((monitor) => monitor.state === 'UP' && !monitor.paused).length;
+const problemCount = monitors.filter((monitor) => !monitor.paused && (monitor.state === 'DOWN' || monitor.state === 'LATE')).length;
+const openIncidents = monitors.filter((monitor) => monitor.open_incident_id !== null).length;
+const usagePct = quota.max > 0 ? Math.min(100, Math.round((used / quota.max) * 100)) : 0;
+---
+
+<DashboardLayout title="Tableau de bord" user={user} description="Vue d’ensemble de vos monitors Heartbeat.">
+  <div class="page-header">
+    <div>
+      <h1>Tableau de bord</h1>
+      <p>
+        {monitors.length === 0
+          ? 'Aucun monitor pour le moment.'
+          : `${monitors.length} monitor${monitors.length > 1 ? 's' : ''} · ${upCount} en ligne${problemCount > 0 ? ` · ${problemCount} à surveiller` : ''}`}
+      </p>
+    </div>
+    <div class="row">
+      <div class="usage">
+        <span class={`badge ${quota.plan === 'pro' ? 'badge-pro' : 'badge-idle'}`}>{quota.plan === 'pro' ? 'Pro' : 'Free'}</span>
+        <div class={`usage-bar ${used >= quota.max ? 'full' : ''}`}><span style={`width:${usagePct}%`}></span></div>
+        <span>{used} / {quota.max}</span>
+      </div>
+      <a class="btn btn-primary" href="#new-monitor">Nouveau monitor</a>
+    </div>
+  </div>
+
+  {
+    openIncidents > 0 && (
+      <div class="notice notice-danger" style="margin-bottom:1.2rem">
+        <strong>{openIncidents} incident{openIncidents > 1 ? 's' : ''} en cours.</strong>
+        Les monitors concernés restent <span class="mono">DOWN</span> jusqu’au prochain signal réussi.
+      </div>
+    )
+  }
+
+  {
+    quota.plan === 'free' && used >= quota.max && (
+      <div class="notice notice-warn" style="margin-bottom:1.2rem">
+        Quota Free saturé ({used}/{quota.max}). <a class="text-link" href="/dashboard/billing">Passer Pro</a>
+        pour créer jusqu’à 50 monitors et descendre à 30 s d’intervalle.
+      </div>
+    )
+  }
+
+  <div class="dashboard-grid">
+    <section aria-label="Monitors">
+      {
+        monitors.length === 0 ? (
+          <div class="empty">
+            <h3>Votre premier monitor vous attend</h3>
+            <p>
+              Créez un monitor de type <strong>ping</strong> pour un cron, ou <strong>HTTP</strong> pour
+              surveiller un endpoint. Le monitor reste en attente tant qu’aucun signal n’est reçu.
+            </p>
+            <a class="btn btn-primary" href="#new-monitor">Créer un monitor</a>
+          </div>
+        ) : (
+          <div class="grid grid-monitors" data-live-monitors>
+            {monitors.map((monitor) => (
+              <MonitorCard monitor={monitor} spark={sparks.get(monitor.id) ?? []} />
+            ))}
+          </div>
+        )
+      }
+
+      {
+        monitors.length > 0 && (
+          <div class="row" style="margin-top:1rem">
+            <span class="faint small">
+              Mise à jour temps réel via Supabase Realtime · chargé {formatDateTime(new Date().toISOString())}
+            </span>
+            <span class="spacer"></span>
+            <button class="btn btn-sm btn-ghost" type="button" data-refresh>Rafraîchir</button>
+          </div>
+        )
+      }
+    </section>
+
+    <aside class="stack" id="new-monitor" style="align-self:start">
+      <div class="card">
+        <MonitorForm
+          mode="create"
+          plan={quota.plan}
+          minIntervalSec={quota.minIntervalSec}
+          maxMonitors={quota.max}
+          used={used}
+        />
+      </div>
+
+      <div class="card">
+        <div class="row-between" style="margin-bottom:.6rem">
+          <h3 style="margin:0">Plan {quota.plan === 'pro' ? 'Pro' : 'Free'}</h3>
+          {quota.plan === 'free' && <a class="btn btn-sm" href="/dashboard/billing">Passer Pro</a>}
+        </div>
+        <div class="kv">
+          <dt>Monitors</dt><dd>{used} / {quota.max}</dd>
+          <dt>Intervalle min.</dt><dd>{quota.minIntervalSec} s</dd>
+          <dt>Alertes</dt><dd>E-mail{quota.plan === 'pro' ? ', Telegram, webhook' : ', Telegram'}</dd>
+        </div>
+        <div class="divider"></div>
+        <p class="small" style="margin:0">
+          Astuce : ajoutez votre URL de ping en fin de cron avec <span class="mono">curl -fsS</span> pour
+          être alerté dès qu’un job ne s’exécute plus.
+        </p>
+      </div>
+    </aside>
+  </div>
+</DashboardLayout>
+
+<script>
+  import { browserSupabase, userId } from '../../scripts/auth-client';
+
+  document.querySelector('[data-refresh]')?.addEventListener('click', () => window.location.reload());
+
+  const uid = userId();
+  if (uid) {
+    try {
+      const supabase = browserSupabase();
+      const labels: Record<string, string> = {
+        PENDING: 'En attente',
+        UP: 'En ligne',
+        LATE: 'En retard',
+        DOWN: 'Hors ligne',
+      };
+      const tones: Record<string, string> = { UP: 'ok', LATE: 'warn', DOWN: 'danger', PENDING: 'idle' };
+
+      let timer: number | undefined;
+      const reloadSoon = () => {
+        window.clearTimeout(timer);
+        timer = window.setTimeout(() => window.location.reload(), 1200);
+      };
+
+      supabase
+        .channel('dashboard-monitors')
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'monitors', filter: `user_id=eq.${uid}` },
+          (payload) => {
+            if (payload.eventType !== 'UPDATE') {
+              reloadSoon();
+              return;
+            }
+            const row = payload.new as { id?: string; state?: string; paused?: boolean };
+            const card = document.querySelector<HTMLElement>(`[data-monitor-card][data-monitor-id="${row.id}"]`);
+            if (!card || !row.state) return;
+            const paused = Boolean(row.paused);
+            const badge = card.querySelector<HTMLElement>('[data-state-badge]');
+            if (badge) {
+              badge.className = `badge badge-${paused ? 'idle' : tones[row.state] ?? 'idle'}`;
+              badge.innerHTML = `<span class="dot" aria-hidden="true"></span>${paused ? 'En pause' : labels[row.state] ?? row.state}`;
+            }
+            card.classList.toggle('is-down', row.state === 'DOWN' && !paused);
+            card.classList.toggle('is-late', row.state === 'LATE' && !paused);
+            card.dataset.state = row.state;
+          },
+        )
+        .subscribe();
+    } catch {
+      // Realtime indisponible : la page reste fonctionnelle (rechargement manuel).
+    }
+  }
+</script>

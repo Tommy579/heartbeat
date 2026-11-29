@@ -1,0 +1,98 @@
+---
+import StateBadge from './StateBadge.astro';
+import { formatInterval, formatRelative } from '../lib/format';
+import type { MonitorDto } from '../lib/types';
+
+interface Props {
+  monitor: MonitorDto;
+  spark?: boolean[];
+}
+
+const { monitor, spark = [] } = Astro.props;
+const cardClass = [
+  'monitor-card',
+  monitor.state === 'DOWN' && !monitor.paused ? 'is-down' : '',
+  monitor.state === 'LATE' && !monitor.paused ? 'is-late' : '',
+]
+  .filter(Boolean)
+  .join(' ');
+const href = `/dashboard/monitors/${monitor.id}`;
+---
+
+<article class={cardClass} data-monitor-card data-monitor-id={monitor.id} data-state={monitor.state} data-paused={monitor.paused ? 'true' : 'false'}>
+  <div class="row-between">
+    <div class="monitor-title">
+      <StateBadge state={monitor.state} paused={monitor.paused} />
+      <h3><a href={href}>{monitor.name}</a></h3>
+    </div>
+    {monitor.needs_review && <span class="badge badge-warn" title={monitor.needs_review_reason ?? ''}>À revoir</span>}
+  </div>
+
+  <div class="row" style="gap:.5rem">
+    <span class="monitor-slug">{monitor.slug}</span>
+    <span class="faint small">·</span>
+    <span class="faint small">{monitor.kind === 'http' ? `HTTP ${monitor.http_method}` : 'Ping entrant'}</span>
+    {monitor.consecutive_failures > 0 && (
+      <span class="badge badge-danger" title="Échecs consécutifs">{monitor.consecutive_failures} échec(s)</span>
+    )}
+  </div>
+
+  {
+    spark.length > 0 && (
+      <div class="sparkline" aria-hidden="true" title="Derniers pings">
+        {spark.slice(-48).map((ok) => (
+          <span class={ok ? '' : 'bad'} style={`height:${ok ? 100 : 45}%`}></span>
+        ))}
+      </div>
+    )
+  }
+
+  <div class="monitor-meta">
+    <div>
+      <span class="faint small">Dernier signal</span>
+      <strong>{formatRelative(monitor.last_ping_at)}</strong>
+    </div>
+    <div>
+      <span class="faint small">Prochain check</span>
+      <strong>{formatRelative(monitor.next_due_at)}</strong>
+    </div>
+    <div>
+      <span class="faint small">Intervalle</span>
+      <strong>{formatInterval(monitor.interval_sec)}</strong>
+    </div>
+    <div>
+      <span class="faint small">Latence</span>
+      <strong>{monitor.last_latency_ms !== null ? `${monitor.last_latency_ms} ms` : '—'}</strong>
+    </div>
+  </div>
+
+  <div class="monitor-actions">
+    <a class="btn btn-sm" href={href}>Détails</a>
+    {
+      monitor.ping_url && (
+        <button class="btn btn-sm btn-ghost" type="button" data-copy-ping={monitor.ping_url}>
+          Copier l’URL
+        </button>
+      )
+    }
+    <span class="spacer"></span>
+    <a class="faint small" href={`${href}#snippets`}>Intégration →</a>
+  </div>
+</article>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>('[data-copy-ping]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      const url = button.dataset.copyPing ?? '';
+      try {
+        await navigator.clipboard.writeText(url);
+        button.textContent = 'Copié';
+        window.setTimeout(() => {
+          button.textContent = 'Copier l’URL';
+        }, 1500);
+      } catch {
+        button.textContent = 'Erreur';
+      }
+    });
+  });
+</script>

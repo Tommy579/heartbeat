@@ -1,0 +1,110 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { readEnv } from '../lib/env';
+
+if (Astro.locals.user) return Astro.redirect('/dashboard');
+const { env } = readEnv();
+---
+
+<BaseLayout title="Créer un compte — Heartbeat" description="Créez votre compte Heartbeat et surveillez vos crons en 2 minutes.">
+  <div class="container auth-wrap">
+    <div class="auth-card">
+      <h1>Créer un compte</h1>
+      <p>3 monitors gratuits, sans carte bancaire.</p>
+
+      {
+        !env && (
+          <div class="notice notice-warn" style="margin-bottom:1rem">
+            Supabase n’est pas configuré sur cette instance.
+          </div>
+        )
+      }
+
+      <form class="stack" data-auth-form data-mode="signup" novalidate>
+        <div class="form-error" data-auth-error role="alert"></div>
+        <div class="form-success" data-auth-success role="status"></div>
+        <div class="field">
+          <label for="email">E-mail</label>
+          <input id="email" name="email" type="email" autocomplete="email" required placeholder="vous@exemple.com" />
+        </div>
+        <div class="field">
+          <label for="password">Mot de passe</label>
+          <input id="password" name="password" type="password" autocomplete="new-password" required minlength="8" />
+          <span class="field-hint">8 caractères minimum.</span>
+        </div>
+        <button class="btn btn-primary btn-block" type="submit" data-submit>Créer mon compte</button>
+      </form>
+
+      <div class="divider"></div>
+      <p class="small" style="margin:0">
+        Déjà inscrit ? <a class="text-link" href="/login">Se connecter</a>
+      </p>
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  import { browserSupabase } from '../scripts/auth-client';
+
+  const form = document.querySelector<HTMLFormElement>('form[data-auth-form]');
+  const errorBox = form?.querySelector<HTMLElement>('[data-auth-error]');
+  const successBox = form?.querySelector<HTMLElement>('[data-auth-success]');
+  const submit = form?.querySelector<HTMLButtonElement>('[data-submit]');
+
+  const fail = (message: string) => {
+    if (!errorBox) return;
+    errorBox.textContent = message;
+    errorBox.classList.add('visible');
+    successBox?.classList.remove('visible');
+  };
+
+  form?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    errorBox?.classList.remove('visible');
+    successBox?.classList.remove('visible');
+    const data = new FormData(form);
+    const email = String(data.get('email') ?? '').trim();
+    const password = String(data.get('password') ?? '');
+    if (!email || password.length < 8) {
+      fail('E-mail valide et mot de passe de 8 caractères minimum requis.');
+      return;
+    }
+
+    if (submit) {
+      submit.disabled = true;
+      submit.textContent = 'Création…';
+    }
+
+    try {
+      const supabase = browserSupabase();
+      const { data: result, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
+      });
+      if (error) {
+        fail(error.message);
+        return;
+      }
+      if (result.session) {
+        window.location.href = '/dashboard';
+        return;
+      }
+      if (successBox) {
+        successBox.textContent =
+          'Compte créé. Consultez votre boîte mail pour confirmer votre adresse, puis connectez-vous.';
+        successBox.classList.add('visible');
+      }
+      form.querySelectorAll('input').forEach((input) => {
+        input.value = '';
+      });
+    } catch {
+      fail('Configuration client indisponible. Rechargez la page.');
+    } finally {
+      if (submit) {
+        submit.disabled = false;
+        submit.textContent = 'Créer mon compte';
+      }
+    }
+  });
+</script>

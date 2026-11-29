@@ -1,0 +1,96 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { readEnv } from '../lib/env';
+
+if (Astro.locals.user) return Astro.redirect('/dashboard');
+const { env } = readEnv();
+const next = Astro.url.searchParams.get('next') ?? '/dashboard';
+const safeNext = next.startsWith('/') && !next.startsWith('//') ? next : '/dashboard';
+---
+
+<BaseLayout title="Connexion — Heartbeat" description="Connectez-vous à votre tableau de bord Heartbeat.">
+  <div class="container auth-wrap">
+    <div class="auth-card">
+      <h1>Connexion</h1>
+      <p>Reprenez la surveillance de vos jobs et endpoints.</p>
+
+      {
+        !env && (
+          <div class="notice notice-warn" style="margin-bottom:1rem">
+            Supabase n’est pas configuré sur cette instance.
+          </div>
+        )
+      }
+
+      <form class="stack" data-auth-form data-mode="login" data-next={safeNext} novalidate>
+        <div class="form-error" data-auth-error role="alert"></div>
+        <div class="field">
+          <label for="email">E-mail</label>
+          <input id="email" name="email" type="email" autocomplete="email" required placeholder="vous@exemple.com" />
+        </div>
+        <div class="field">
+          <label for="password">Mot de passe</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" required minlength="8" />
+        </div>
+        <button class="btn btn-primary btn-block" type="submit" data-submit>Se connecter</button>
+      </form>
+
+      <div class="divider"></div>
+      <p class="small" style="margin:0">
+        Pas encore de compte ? <a class="text-link" href="/signup">Créer un compte gratuit</a>
+      </p>
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  import { browserSupabase } from '../scripts/auth-client';
+
+  const form = document.querySelector<HTMLFormElement>('form[data-auth-form]');
+  const errorBox = form?.querySelector<HTMLElement>('[data-auth-error]');
+  const submit = form?.querySelector<HTMLButtonElement>('[data-submit]');
+
+  const fail = (message: string) => {
+    if (!errorBox) return;
+    errorBox.textContent = message;
+    errorBox.classList.add('visible');
+  };
+
+  form?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    errorBox?.classList.remove('visible');
+    const data = new FormData(form);
+    const email = String(data.get('email') ?? '').trim();
+    const password = String(data.get('password') ?? '');
+    if (!email || password.length < 8) {
+      fail('E-mail valide et mot de passe de 8 caractères minimum requis.');
+      return;
+    }
+
+    if (submit) {
+      submit.disabled = true;
+      submit.textContent = 'Connexion…';
+    }
+
+    try {
+      const supabase = browserSupabase();
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) {
+        fail(
+          error.message === 'Invalid login credentials'
+            ? 'E-mail ou mot de passe incorrect.'
+            : error.message,
+        );
+        return;
+      }
+      window.location.href = form.dataset.next || '/dashboard';
+    } catch {
+      fail('Configuration client indisponible. Rechargez la page.');
+    } finally {
+      if (submit) {
+        submit.disabled = false;
+        submit.textContent = 'Se connecter';
+      }
+    }
+  });
+</script>

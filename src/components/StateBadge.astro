@@ -1,0 +1,19 @@
+---
+import { stateLabel, stateTone } from '../lib/format';
+
+interface Props {
+  state: string;
+  paused?: boolean;
+}
+
+const { state, paused = false } = Astro.props;
+const tone = stateTone(state, paused);
+const label = paused ? 'En pause' : stateLabel(state);
+const className =
+  tone === 'ok' ? 'badge badge-ok' : tone === 'warn' ? 'badge badge-warn' : tone === 'down' ? 'badge badge-danger' : 'badge badge-idle';
+---
+
+<span class={className} data-state-badge data-state={state} data-paused={paused ? 'true' : 'false'}>
+  <span class="dot" aria-hidden="true"></span>
+  {label}
+</span>

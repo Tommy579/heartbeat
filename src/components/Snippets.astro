@@ -1,0 +1,74 @@
+---
+interface Props {
+  pingUrl: string;
+  intervalSec: number;
+  compact?: boolean;
+}
+
+const { pingUrl, intervalSec, compact = false } = Astro.props;
+const cron = intervalSec < 60 ? '* * * * *' : intervalSec < 3600 ? `*/${Math.max(1, Math.round(intervalSec / 60))} * * * *` : `0 * * * *`;
+---
+
+<div class="code-block" data-snippets>
+  <div class="code-head">
+    <div class="code-tabs" role="tablist" aria-label="Exemples d’intégration">
+      <button class="code-tab active" type="button" data-tab="curl" role="tab" aria-selected="true">curl</button>
+      <button class="code-tab" type="button" data-tab="python" role="tab" aria-selected="false">Python</button>
+      <button class="code-tab" type="button" data-tab="cron" role="tab" aria-selected="false">cron</button>
+      {!compact && <button class="code-tab" type="button" data-tab="node" role="tab" aria-selected="false">Node</button>}
+    </div>
+    <button class="copy-btn" type="button" data-copy>Copier</button>
+  </div>
+
+  <pre class="code-pane active" data-pane="curl"><code>{`curl -fsS -m 10 --retry 3 \\
+  "${pingUrl}"`}</code></pre>
+
+  <pre class="code-pane" data-pane="python"><code>{`import requests
+
+requests.get(
+    "${pingUrl}",
+    timeout=10,
+).raise_for_status()`}</code></pre>
+
+  <pre class="code-pane" data-pane="cron"><code>{`# crontab — heartbeat en fin de job
+${cron} /usr/bin/curl -fsS -m 10 "${pingUrl}" > /dev/null && your-job.sh`}</code></pre>
+
+  {!compact && (
+    <pre class="code-pane" data-pane="node"><code>{`await fetch("${pingUrl}", {
+  method: "POST",
+  signal: AbortSignal.timeout(10_000),
+});`}</code></pre>
+  )}
+</div>
+
+<script>
+  document.querySelectorAll('[data-snippets]').forEach((root) => {
+    const tabs = root.querySelectorAll<HTMLButtonElement>('[data-tab]');
+    const panes = root.querySelectorAll<HTMLElement>('[data-pane]');
+    const copyBtn = root.querySelector<HTMLButtonElement>('[data-copy]');
+
+    tabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        tabs.forEach((item) => {
+          item.classList.toggle('active', item === tab);
+          item.setAttribute('aria-selected', item === tab ? 'true' : 'false');
+        });
+        panes.forEach((pane) => pane.classList.toggle('active', pane.dataset.pane === tab.dataset.tab));
+      });
+    });
+
+    copyBtn?.addEventListener('click', async () => {
+      const active = root.querySelector<HTMLElement>('[data-pane].active');
+      const text = active?.textContent ?? '';
+      try {
+        await navigator.clipboard.writeText(text);
+        copyBtn.textContent = 'Copié';
+        window.setTimeout(() => {
+          copyBtn.textContent = 'Copier';
+        }, 1600);
+      } catch {
+        copyBtn.textContent = 'Erreur';
+      }
+    });
+  });
+</script>

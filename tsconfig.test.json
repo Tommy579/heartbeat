@@ -1,0 +1,17 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["node", "astro/client"],
+    "noEmit": true
+  },
+  "include": [
+    "src/env.d.ts",
+    "tests/**/*.ts",
+    "shared/**/*.ts",
+    "src/lib/**/*.ts",
+    "src/scripts/**/*.ts",
+    "worker/src/**/*.ts",
+    "vitest.config.ts"
+  ],
+  "exclude": ["node_modules", "dist", "worker/dist"]
+}

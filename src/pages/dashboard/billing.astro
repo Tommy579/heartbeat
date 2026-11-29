@@ -1,0 +1,360 @@
+---
+import DashboardLayout from '../../layouts/DashboardLayout.astro';
+import { getAdminClient } from '../../lib/supabase';
+import { countMonitors, getProfile } from '../../lib/monitors';
+import { listChannels } from '../../lib/channels';
+import { quotaSnapshot } from '../../../shared/plan';
+import { formatDateTime } from '../../lib/format';
+
+const env = Astro.locals.env;
+const user = Astro.locals.user;
+if (!env || !user) return Astro.redirect('/login?next=/dashboard/billing');
+
+const admin = getAdminClient(env);
+const [profile, used, channels] = await Promise.all([
+  getProfile(admin, user.id),
+  countMonitors(admin, user.id),
+  listChannels(admin, user.id),
+]);
+const quota = quotaSnapshot(profile, used);
+const checkout = Astro.url.searchParams.get('checkout');
+const isPro = quota.plan === 'pro';
+
+const statusLabels: Record<string, string> = {
+  active: 'Actif',
+  trialing: 'Période d’essai',
+  past_due: 'Paiement en retard',
+  canceled: 'Annulé',
+  unpaid: 'Impayé',
+  inactive: 'Inactif',
+};
+const usagePct = quota.max > 0 ? Math.min(100, Math.round((used / quota.max) * 100)) : 0;
+---
+
+<DashboardLayout title="Facturation" user={user} description="Plan, quotas et canaux de notification Heartbeat.">
+  <div class="page-header">
+    <div>
+      <h1>Facturation &amp; canaux</h1>
+      <p>Gérez votre plan, vos quotas et les destinations d’alerte.</p>
+    </div>
+    <a class="btn" href="/dashboard">← Tableau de bord</a>
+  </div>
+
+  {
+    checkout === 'success' && (
+      <div class="notice notice-ok" style="margin-bottom:1.2rem">
+        Paiement accepté. L’activation du plan Pro peut prendre quelques secondes (webhook Stripe) ;
+        rechargez cette page si nécessaire.
+      </div>
+    )
+  }
+  {
+    checkout === 'cancel' && (
+      <div class="notice notice-warn" style="margin-bottom:1.2rem">
+        Paiement annulé. Votre plan actuel reste inchangé.
+      </div>
+    )
+  }
+  {
+    profile.subscription_status === 'past_due' && (
+      <div class="notice notice-warn" style="margin-bottom:1.2rem">
+        Le dernier paiement a échoué. L’accès Pro est maintenu jusqu’au
+        {formatDateTime(profile.current_period_end)}, puis le compte basculera automatiquement en Free.
+      </div>
+    )
+  }
+
+  <div class="grid grid-2" style="margin-bottom:1.2rem">
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h3 style="margin:0">Plan actuel</h3>
+          <p class="small" style="margin:.2rem 0 0">{isPro ? 'Toutes les fonctionnalités Pro.' : 'Le nécessaire pour démarrer.'}</p>
+        </div>
+        <span class={`badge ${isPro ? 'badge-pro' : 'badge-idle'}`}>{isPro ? 'Pro' : 'Free'}</span>
+      </div>
+
+      <div class="price" style="font-size:1.7rem">{isPro ? '9 €' : '0 €'} <small>/ mois</small></div>
+
+      <dl class="kv" style="margin-top:.8rem">
+        <dt>Statut d’abonnement</dt>
+        <dd>{statusLabels[profile.subscription_status] ?? profile.subscription_status}</dd>
+        <dt>Fin de période</dt>
+        <dd>{formatDateTime(profile.current_period_end)}</dd>
+        <dt>Monitors</dt>
+        <dd>{used} / {quota.max}</dd>
+        <dt>Intervalle minimum</dt>
+        <dd>{quota.minIntervalSec} s</dd>
+        <dt>Rétention des pings</dt>
+        <dd>{isPro ? '90' : '30'} jours</dd>
+      </dl>
+
+      <div class="divider"></div>
+
+      {
+        isPro ? (
+          <p class="small" style="margin:0">
+            Abonnement géré par Stripe. Pour résilier ou changer de moyen de paiement, contactez le support
+            en précisant l’e-mail de votre compte.
+          </p>
+        ) : (
+          <div class="stack-sm">
+            <button class="btn btn-primary btn-block" type="button" data-checkout>Passer au plan Pro — 9 €/mois</button>
+            <span class="faint small">50 monitors · 30 s · webhooks · rétention 90 j. Annulable à tout moment.</span>
+          </div>
+        )
+      }
+      <div class="form-error" data-billing-error role="alert" style="margin-top:.7rem"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h3 style="margin:0">Consommation</h3>
+        <span class="faint small">quotas effectifs</span>
+      </div>
+
+      <div class="stack">
+        <div>
+          <div class="row-between" style="font-size:.83rem;margin-bottom:.35rem">
+            <span class="muted">Monitors</span>
+            <span>{used} / {quota.max}</span>
+          </div>
+          <div class={`usage-bar ${used >= quota.max ? 'full' : ''}`} style="width:100%"><span style={`width:${usagePct}%`}></span></div>
+        </div>
+
+        <dl class="kv">
+          <dt>Pings par minute</dt><dd>{isPro ? 120 : 60} / token</dd>
+          <dt>Checks HTTP / mois</dt><dd>{isPro ? '500 000' : '10 000'}</dd>
+          <dt>Historique d’incidents</dt><dd>{isPro ? '365' : '90'} jours</dd>
+          <dt>Webhooks sortants</dt><dd>{isPro ? 'inclus' : 'Pro uniquement'}</dd>
+        </dl>
+      </div>
+
+      <div class="divider"></div>
+      <p class="small" style="margin:0">
+        Les quotas sont appliqués côté API (RPC <span class="mono">assert_monitor_quota</span>) et côté SQL :
+        l’UI ne fait qu’anticiper le refus.
+      </p>
+    </div>
+  </div>
+
+  <section class="card" aria-labelledby="channels-title">
+    <div class="card-header">
+      <div>
+        <h3 id="channels-title" style="margin:0">Canaux de notification</h3>
+        <p class="small" style="margin:.2rem 0 0">
+          E-mail toujours actif (profil). Ajoutez Telegram ou un webhook signé pour les alertes
+          <span class="mono">down</span> et <span class="mono">recovery</span>.
+        </p>
+      </div>
+      <span class={`badge ${isPro ? 'badge-pro' : 'badge-idle'}`}>{channels.length} canal{channels.length > 1 ? 'aux' : ''} + e-mail</span>
+    </div>
+
+    {
+      channels.length === 0 ? (
+        <p class="small" style="margin:0 0 1rem">Aucun canal additionnel configuré.</p>
+      ) : (
+        <div class="table-wrap" style="margin-bottom:1rem">
+          <table>
+            <thead>
+              <tr><th>Type</th><th>Libellé</th><th>Destination</th><th>Signature</th><th></th></tr>
+            </thead>
+            <tbody>
+              {channels.map((channel) => (
+                <tr>
+                  <td><span class="badge badge-idle">{channel.kind}</span></td>
+                  <td>{channel.label ?? '—'}</td>
+                  <td class="mono small">{channel.kind === 'telegram' ? channel.chat_id : channel.url}</td>
+                  <td class="small">{channel.has_secret ? 'HMAC activée' : '—'}</td>
+                  <td style="text-align:right">
+                    <button class="btn btn-sm btn-danger" type="button" data-channel-delete={channel.id}>Supprimer</button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )
+    }
+
+    <form class="stack" data-channel-form data-is-pro={isPro ? 'true' : 'false'} novalidate>
+      <div class="form-error" data-channel-error role="alert"></div>
+      <div class="form-success" data-channel-success role="status"></div>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="channel-kind">Type</label>
+          <select id="channel-kind" name="kind">
+            <option value="telegram">Telegram</option>
+            <option value="webhook" disabled={!isPro}>Webhook HTTP{isPro ? '' : ' — Pro'}</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="channel-label">Libellé (optionnel)</label>
+          <input id="channel-label" name="label" maxlength="60" placeholder="Équipe astreinte" />
+        </div>
+      </div>
+
+      <div class="field" data-telegram-only>
+        <label for="chat_id">Chat ID Telegram</label>
+        <input id="chat_id" name="chat_id" placeholder="-1001234567890" />
+        <span class="field-hint">
+          Ajoutez le bot Heartbeat à votre groupe, puis récupérez l’identifiant via
+          <span class="mono">getUpdates</span>.
+        </span>
+      </div>
+
+      <div class="field" data-webhook-only hidden>
+        <label for="webhook-url">URL du webhook</label>
+        <input id="webhook-url" name="url" type="url" placeholder="https://hooks.exemple.com/heartbeat" />
+      </div>
+
+      <div class="field" data-webhook-only hidden>
+        <label for="webhook-secret">Secret HMAC (optionnel, 16 caractères min.)</label>
+        <input id="webhook-secret" name="secret" type="password" autocomplete="new-password" />
+        <span class="field-hint">Si fourni, chaque requête porte <span class="mono">X-Heartbeat-Signature</span>.</span>
+      </div>
+
+      <div class="row">
+        <button class="btn btn-primary" type="submit" data-channel-submit>Ajouter le canal</button>
+        {!isPro && <span class="faint small">Les webhooks sortants nécessitent le plan Pro.</span>}
+      </div>
+    </form>
+  </section>
+</DashboardLayout>
+
+<script>
+  const errorBox = document.querySelector<HTMLElement>('[data-billing-error]');
+  document.querySelector('[data-checkout]')?.addEventListener('click', async (event) => {
+    const button = event.currentTarget as HTMLButtonElement;
+    button.disabled = true;
+    button.textContent = 'Redirection vers Stripe…';
+    try {
+      const response = await fetch('/api/billing/checkout', { method: 'POST' });
+      const body = await response.json().catch(() => null);
+      if (!response.ok || !body?.url) {
+        if (errorBox) {
+          errorBox.textContent = body?.error?.message ?? `Erreur ${response.status}`;
+          errorBox.classList.add('visible');
+        }
+        button.disabled = false;
+        button.textContent = 'Passer au plan Pro — 9 €/mois';
+        return;
+      }
+      window.location.href = body.url;
+    } catch {
+      if (errorBox) {
+        errorBox.textContent = 'Stripe est indisponible, réessayez.';
+        errorBox.classList.add('visible');
+      }
+      button.disabled = false;
+      button.textContent = 'Passer au plan Pro — 9 €/mois';
+    }
+  });
+
+  const channelForm = document.querySelector<HTMLFormElement>('form[data-channel-form]');
+  if (channelForm) {
+    const kindSelect = channelForm.querySelector<HTMLSelectElement>('select[name="kind"]');
+    const error = channelForm.querySelector<HTMLElement>('[data-channel-error]');
+    const success = channelForm.querySelector<HTMLElement>('[data-channel-success]');
+    const submit = channelForm.querySelector<HTMLButtonElement>('[data-channel-submit]');
+
+    const syncKind = () => {
+      const kind = kindSelect?.value ?? 'telegram';
+      channelForm.querySelectorAll<HTMLElement>('[data-telegram-only]').forEach((el) => {
+        el.hidden = kind !== 'telegram';
+      });
+      channelForm.querySelectorAll<HTMLElement>('[data-webhook-only]').forEach((el) => {
+        el.hidden = kind !== 'webhook';
+      });
+    };
+
+    kindSelect?.addEventListener('change', syncKind);
+    syncKind();
+
+    channelForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      error?.classList.remove('visible');
+      success?.classList.remove('visible');
+      const data = new FormData(channelForm);
+      const kind = String(data.get('kind') ?? 'telegram');
+      const label = String(data.get('label') ?? '').trim();
+
+      const payload: Record<string, unknown> = { kind };
+      if (label) payload.label = label;
+      if (kind === 'telegram') {
+        const chatId = String(data.get('chat_id') ?? '').trim();
+        if (!chatId) {
+          if (error) {
+            error.textContent = 'Le chat ID Telegram est requis.';
+            error.classList.add('visible');
+          }
+          return;
+        }
+        payload.chat_id = chatId;
+      } else {
+        const url = String(data.get('url') ?? '').trim();
+        const secret = String(data.get('secret') ?? '').trim();
+        if (!url) {
+          if (error) {
+            error.textContent = 'L’URL du webhook est requise.';
+            error.classList.add('visible');
+          }
+          return;
+        }
+        payload.url = url;
+        if (secret) payload.secret = secret;
+      }
+
+      if (submit) {
+        submit.disabled = true;
+        submit.textContent = 'Ajout…';
+      }
+      try {
+        const response = await fetch('/api/channels', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const body = await response.json().catch(() => null);
+        if (!response.ok) {
+          if (error) {
+            error.textContent = body?.error?.message ?? `Erreur ${response.status}`;
+            error.classList.add('visible');
+          }
+          return;
+        }
+        if (success) {
+          success.textContent = 'Canal ajouté. Il recevra les prochaines alertes.';
+          success.classList.add('visible');
+        }
+        window.setTimeout(() => window.location.reload(), 700);
+      } catch {
+        if (error) {
+          error.textContent = 'Réseau indisponible.';
+          error.classList.add('visible');
+        }
+      } finally {
+        if (submit) {
+          submit.disabled = false;
+          submit.textContent = 'Ajouter le canal';
+        }
+      }
+    });
+  }
+
+  document.querySelectorAll<HTMLButtonElement>('[data-channel-delete]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      if (!window.confirm('Supprimer ce canal ? Les notifications en attente vers ce canal seront ignorées.')) return;
+      button.disabled = true;
+      const response = await fetch(`/api/channels/${button.dataset.channelDelete}`, { method: 'DELETE' });
+      if (response.status === 204) {
+        window.location.reload();
+        return;
+      }
+      const body = await response.json().catch(() => null);
+      window.alert(body?.error?.message ?? `Erreur ${response.status}`);
+      button.disabled = false;
+    });
+  });
+</script>

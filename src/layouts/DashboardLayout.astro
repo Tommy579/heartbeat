@@ -1,0 +1,18 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import type { User } from '@supabase/supabase-js';
+
+interface Props {
+  title: string;
+  description?: string;
+  user: User;
+}
+
+const { title, description, user } = Astro.props;
+---
+
+<BaseLayout title={`${title} — Heartbeat`} description={description} user={user}>
+  <div class="container page">
+    <slot />
+  </div>
+</BaseLayout>
