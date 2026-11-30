@@ -2,6 +2,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { ApiError } from '../../shared/errors';
 import { effectivePlan } from '../../shared/plan';
+import { BlockedTargetError, assertPublicTarget } from '../../shared/ssrf';
 import type { NotificationChannelRow, ProfileRow } from '../../shared/types';
 import type { ChannelInput } from '../../shared/validation';
 import { dbErrorToApi } from './monitors';
@@ -31,13 +32,26 @@ export async function createChannel(
     });
   }
 
+  // Refus à l'écriture d'une cible interne : le worker revalide à l'envoi, mais
+  // on évite d'enregistrer une URL qui ne pourrait jamais être délivrée.
+  if (input.kind === 'webhook') {
+    try {
+      await assertPublicTarget(input.url);
+    } catch (error) {
+      const reason = error instanceof BlockedTargetError ? error.message : 'URL invalide';
+      throw new ApiError('VALIDATION_ERROR', `URL de webhook refusée : ${reason}.`, {
+        url: reason,
+      });
+    }
+  }
+
   const { count, error: countError } = await admin
     .from('notification_channels')
     .select('id', { count: 'exact', head: true })
     .eq('user_id', userId);
   if (countError) throw dbErrorToApi(countError);
   if ((count ?? 0) >= MAX_CHANNELS) {
-    throw new ApiError('QUOTA_MONITORS_EXCEEDED', `Limite de ${MAX_CHANNELS} canaux atteinte.`, {
+    throw new ApiError('QUOTA_CHANNELS_EXCEEDED', `Limite de ${MAX_CHANNELS} canaux atteinte.`, {
       max: MAX_CHANNELS,
     });
   }

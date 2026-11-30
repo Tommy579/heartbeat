@@ -1,16 +1,29 @@
 /** Probe HTTP avec timeout, redirections bornées et garde-fou SSRF (§3.4). */
 import type { MonitorRow } from '../../shared/types';
 import type { ProbeResult } from '../../shared/state-machine';
-import { BlockedTargetError, assertPublicTarget } from '../../shared/ssrf';
+import {
+  BlockedTargetError,
+  createPinnedLookup,
+  resolvePublicTarget,
+  type PinnedLookup,
+} from '../../shared/ssrf';
 
 const REDIRECT_CODES = new Set([301, 302, 303, 307, 308]);
 const MAX_REDIRECTS = 3;
+/** Plafond de la latence mesurée : évite un entier hors bornes côté SQL. */
+const MAX_LATENCY_MS = 2_147_483_647;
 
 export interface ProbeOptions {
   timeoutMs?: number;
   allowPrivateTargets?: boolean;
   fetchImpl?: typeof fetch;
   resolve?: (hostname: string) => Promise<string[]>;
+  /**
+   * Épingle la résolution DNS de la connexion sur les adresses validées
+   * (anti DNS-rebinding). Désactivé par défaut pour rester compatible avec
+   * les `fetchImpl` injectés en test.
+   */
+  pinDns?: boolean;
 }
 
 function errorReason(error: unknown): string {
@@ -27,32 +40,66 @@ function errorReason(error: unknown): string {
   return 'network_error';
 }
 
+function latencySince(started: number): number {
+  return Math.min(MAX_LATENCY_MS, Math.max(0, Math.round(performance.now() - started)));
+}
+
+/**
+ * Construit un `fetch` dont la connexion TCP est épinglée sur `addresses`.
+ * Retourne `null` si `undici` n'est pas disponible (on retombe alors sur le
+ * `fetch` global, la validation statique restant appliquée).
+ */
+async function pinnedFetch(addresses: readonly string[]): Promise<typeof fetch | null> {
+  try {
+    const undici = (await import('undici')) as unknown as {
+      Agent: new (options: unknown) => unknown;
+      fetch: typeof fetch;
+    };
+    const dispatcher = new undici.Agent({
+      connect: { lookup: createPinnedLookup(addresses) as PinnedLookup },
+    });
+    return ((input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) =>
+      undici.fetch(input, { ...(init ?? {}), dispatcher } as RequestInit)) as typeof fetch;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Exécute le check d'un monitor `http`.
  * Retourne toujours un ProbeResult : aucune exception ne remonte au moteur.
  */
 export async function probeHttp(monitor: MonitorRow, options: ProbeOptions = {}): Promise<ProbeResult> {
   const timeoutMs = options.timeoutMs ?? 10_000;
-  const fetchImpl = options.fetchImpl ?? fetch;
   const started = performance.now();
+  const allowPrivate = options.allowPrivateTargets ?? false;
 
   if (!monitor.target_url) {
     return { ok: false, statusCode: null, latencyMs: null, reason: 'missing_target_url' };
   }
 
   const signal = AbortSignal.timeout(timeoutMs);
+  const checkOptions = {
+    allowPrivate,
+    ...(options.resolve ? { resolve: options.resolve } : {}),
+  };
+
   let current: URL;
+  let pinned: typeof fetch | null = null;
   try {
-    current = await assertPublicTarget(monitor.target_url, {
-      allowPrivate: options.allowPrivateTargets ?? false,
-      ...(options.resolve ? { resolve: options.resolve } : {}),
-    });
+    const target = await resolvePublicTarget(monitor.target_url, checkOptions);
+    current = target.url;
+    if (options.pinDns && !options.fetchImpl) {
+      pinned = await pinnedFetch(target.addresses);
+    }
   } catch (error) {
     let reason = 'ssrf_blocked';
     if (!(error instanceof BlockedTargetError)) reason = 'invalid_url';
     else if (/DNS/i.test(error.message)) reason = 'dns_error';
     return { ok: false, statusCode: null, latencyMs: null, reason };
   }
+
+  const fetchImpl = options.fetchImpl ?? pinned ?? fetch;
 
   try {
     let response: Response | null = null;
@@ -70,26 +117,41 @@ export async function probeHttp(monitor: MonitorRow, options: ProbeOptions = {})
       const location = response.headers.get('location');
       if (!REDIRECT_CODES.has(response.status) || !location || redirects === MAX_REDIRECTS) break;
 
-      const next = new URL(location, current);
-      if (next.protocol !== 'http:' && next.protocol !== 'https:') {
-        await response.body?.cancel().catch(() => undefined);
-        return {
-          ok: false,
-          statusCode: response.status,
-          latencyMs: Math.round(performance.now() - started),
-          reason: 'bad_redirect',
-        };
-      }
+      let next: URL;
       try {
-        current = await assertPublicTarget(next.toString(), {
-          allowPrivate: options.allowPrivateTargets ?? false,
-        });
+        next = new URL(location, current);
       } catch {
         await response.body?.cancel().catch(() => undefined);
         return {
           ok: false,
           statusCode: response.status,
-          latencyMs: Math.round(performance.now() - started),
+          latencyMs: latencySince(started),
+          reason: 'bad_redirect',
+        };
+      }
+      if (next.protocol !== 'http:' && next.protocol !== 'https:') {
+        await response.body?.cancel().catch(() => undefined);
+        return {
+          ok: false,
+          statusCode: response.status,
+          latencyMs: latencySince(started),
+          reason: 'bad_redirect',
+        };
+      }
+
+      // Chaque saut est revalidé : une redirection ne peut pas contourner le SSRF.
+      try {
+        const target = await resolvePublicTarget(next.toString(), checkOptions);
+        current = target.url;
+        if (options.pinDns && !options.fetchImpl) {
+          pinned = await pinnedFetch(target.addresses);
+        }
+      } catch {
+        await response.body?.cancel().catch(() => undefined);
+        return {
+          ok: false,
+          statusCode: response.status,
+          latencyMs: latencySince(started),
           reason: 'ssrf_blocked',
         };
       }
@@ -101,13 +163,13 @@ export async function probeHttp(monitor: MonitorRow, options: ProbeOptions = {})
       return {
         ok: false,
         statusCode: null,
-        latencyMs: Math.round(performance.now() - started),
+        latencyMs: latencySince(started),
         reason: 'network_error',
       };
     }
 
     await response.body?.cancel().catch(() => undefined);
-    const latencyMs = Math.round(performance.now() - started);
+    const latencyMs = latencySince(started);
     const ok = response.status === monitor.expected_status;
     return {
       ok,
@@ -120,7 +182,7 @@ export async function probeHttp(monitor: MonitorRow, options: ProbeOptions = {})
     return {
       ok: false,
       statusCode: null,
-      latencyMs: Math.round(performance.now() - started),
+      latencyMs: latencySince(started),
       reason,
     };
   }

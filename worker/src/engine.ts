@@ -6,7 +6,7 @@ import { probeHttp, type ProbeOptions } from './probe';
 import type { ConnectorRegistry } from './connectors';
 import type { WorkerConfig } from './config';
 import type { Logger } from './logger';
-import type { NotificationJob, Repo } from './repo';
+import type { NotificationJob, ProbeApplyResult, Repo } from './repo';
 
 export interface EngineDeps {
   repo: Repo;
@@ -35,6 +35,13 @@ export interface TickSummary {
 
 const STALE_SENDING_MS = 10 * 60_000;
 const NOTIFICATION_BATCH = 100;
+/** Borne le `retry_after` fourni par un fournisseur (Telegram, etc.). */
+const MAX_RETRY_AFTER_SEC = 3_600;
+
+function clampRetryAfterSec(value: number): number {
+  if (!Number.isFinite(value) || value <= 0) return 1;
+  return Math.min(MAX_RETRY_AFTER_SEC, Math.max(1, Math.ceil(value)));
+}
 
 export class Engine {
   private lastPurgeAt = 0;
@@ -115,17 +122,28 @@ export class Engine {
           };
         }
         if (!probe.ok) summary.probeFailures += 1;
-        const applied = await this.deps.repo.applyProbeResult(monitor.id, probe, this.now());
-        if (applied.applied) {
-          this.deps.logger.debug('probe appliqué', {
+        // Une erreur d'écriture sur un monitor ne doit pas annuler le lot :
+        // `next_due_at` a déjà été avancé, les autres probes seraient perdues.
+        try {
+          const applied = await this.deps.repo.applyProbeResult(monitor.id, probe, this.now());
+          if (applied.applied) {
+            this.deps.logger.debug('probe appliqué', {
+              monitor_id: monitor.id,
+              state: applied.state,
+              ok: probe.ok,
+              status_code: probe.statusCode,
+              latency_ms: probe.latencyMs,
+            });
+          }
+          return applied;
+        } catch (error) {
+          summary.errors += 1;
+          this.deps.logger.error('application du probe en échec', {
             monitor_id: monitor.id,
-            state: applied.state,
-            ok: probe.ok,
-            status_code: probe.statusCode,
-            latency_ms: probe.latencyMs,
+            error: error instanceof Error ? error.message : String(error),
           });
+          return { applied: false } as ProbeApplyResult;
         }
-        return applied;
       });
       summary.probes = results.length;
     });
@@ -174,6 +192,8 @@ export class Engine {
     return probeHttp(monitor, {
       timeoutMs: this.deps.config.probeTimeoutMs,
       allowPrivateTargets: this.deps.config.allowPrivateTargets,
+      // Épingle la résolution DNS sur les adresses validées (anti rebinding).
+      pinDns: true,
       ...this.deps.probeOptions,
     });
   }
@@ -213,7 +233,7 @@ export class Engine {
     }
 
     const nextAt = result.retryAfterSec
-      ? new Date(now.getTime() + result.retryAfterSec * 1000)
+      ? new Date(now.getTime() + clampRetryAfterSec(result.retryAfterSec) * 1000)
       : nextAttemptAt(attempts, now, this.random);
     await this.deps.repo.markNotificationRetry(job.id, attempts, error, nextAt);
     this.deps.logger.warn('notification reportée (backoff)', {

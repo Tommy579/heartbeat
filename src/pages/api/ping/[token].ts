@@ -6,7 +6,7 @@ import type { PlanProfile } from '../../../../shared/plan';
 import { pingStatusSchema } from '../../../../shared/validation';
 import { clientIp, json, readLimitedText, runApi } from '../../../lib/http';
 import { requireEnv } from '../../../lib/env';
-import { pingRateLimiter } from '../../../lib/rate-limit';
+import { pingAbuseLimiter, pingRateLimiter } from '../../../lib/rate-limit';
 import { getAdminClient } from '../../../lib/supabase';
 import { toIso } from '../../../lib/types';
 
@@ -14,6 +14,19 @@ export const prerender = false;
 
 const TOKEN_REGEX = /^tk_[0-9a-f]{32}$/i;
 const BODY_LIMIT = 4096;
+/** Plafond absolu, tous plans confondus : borne le travail SQL par token. */
+const ABUSE_LIMIT = PLAN_LIMITS.pro.pingsPerMin;
+
+function rateLimited(limit: number, retryAfterSec: number): Response {
+  return json(
+    new ApiError('RATE_LIMITED', `Limite de ${limit} pings/minute atteinte.`, {
+      limit,
+      retry_after: retryAfterSec,
+    }).toJSON(),
+    429,
+    { 'retry-after': String(retryAfterSec) },
+  );
+}
 
 async function handlePing(context: Parameters<APIRoute>[0]): Promise<Response> {
   const token = context.params.token ?? '';
@@ -31,6 +44,11 @@ async function handlePing(context: Parameters<APIRoute>[0]): Promise<Response> {
 
   // Corps libre mais borné à 4 Ko, même pour GET (§2.8).
   if (context.request.body) await readLimitedText(context.request, BODY_LIMIT);
+
+  // Garde-fou pré-SQL : un token valide ne doit pas pouvoir saturer la base
+  // avant même que le plan ne soit connu.
+  const abuse = pingAbuseLimiter.check(token, ABUSE_LIMIT);
+  if (!abuse.allowed) return rateLimited(abuse.limit, abuse.retryAfterSec);
 
   const admin = getAdminClient(context.locals.env ?? requireEnv());
   const monitor = await admin
@@ -52,16 +70,7 @@ async function handlePing(context: Parameters<APIRoute>[0]): Promise<Response> {
   const plan = profile.data ? effectivePlan(profile.data as PlanProfile) : 'free';
   const limit = PLAN_LIMITS[plan].pingsPerMin;
   const rate = pingRateLimiter.check(token, limit);
-  if (!rate.allowed) {
-    return json(
-      new ApiError('RATE_LIMITED', `Limite de ${limit} pings/minute atteinte.`, {
-        limit,
-        retry_after: rate.retryAfterSec,
-      }).toJSON(),
-      429,
-      { 'retry-after': String(rate.retryAfterSec) },
-    );
-  }
+  if (!rate.allowed) return rateLimited(limit, rate.retryAfterSec);
 
   const ip = clientIp(context.request);
   const safeIp = ip && isIP(ip) ? ip : null;

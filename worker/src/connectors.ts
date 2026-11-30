@@ -7,7 +7,12 @@ import {
   renderTelegramMessage,
 } from '../../shared/messages';
 import { signWebhookPayload } from '../../shared/stripe';
-import { assertPublicTarget, BlockedTargetError } from '../../shared/ssrf';
+import {
+  BlockedTargetError,
+  createPinnedLookup,
+  resolvePublicTarget,
+  type PinnedLookup,
+} from '../../shared/ssrf';
 import type { WorkerConfig } from './config';
 import type { NotificationJob } from './repo';
 
@@ -41,11 +46,35 @@ function errorMessage(error: unknown): string {
   return String(error);
 }
 
+/**
+ * `fetch` dont la connexion TCP est épinglée sur les adresses déjà validées
+ * (anti DNS-rebinding). `null` si `undici` est indisponible.
+ */
+async function pinnedFetch(addresses: readonly string[]): Promise<typeof fetch | null> {
+  try {
+    const undici = (await import('undici')) as unknown as {
+      Agent: new (options: unknown) => unknown;
+      fetch: typeof fetch;
+    };
+    const dispatcher = new undici.Agent({
+      connect: { lookup: createPinnedLookup(addresses) as PinnedLookup },
+    });
+    return ((input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) =>
+      undici.fetch(input, { ...(init ?? {}), dispatcher } as RequestInit)) as typeof fetch;
+  } catch {
+    return null;
+  }
+}
+
 export class HttpConnectors implements ConnectorRegistry {
+  private readonly injectedFetch: typeof fetch | null;
+
   constructor(
     private readonly config: WorkerConfig,
-    private readonly fetchImpl: typeof fetch = fetch,
-  ) {}
+    fetchImpl?: typeof fetch,
+  ) {
+    this.injectedFetch = fetchImpl ?? null;
+  }
 
   async deliver(job: NotificationJob, now: Date): Promise<DeliveryResult> {
     if (job.channel_id !== null && job.channel_enabled === false) {
@@ -70,7 +99,7 @@ export class HttpConnectors implements ConnectorRegistry {
     if (!chatId) return { ok: false, skipped: true, error: 'chat_id manquant' };
 
     try {
-      const response = await this.fetchImpl(`https://api.telegram.org/bot${token}/sendMessage`, {
+      const response = await (this.injectedFetch ?? fetch)(`https://api.telegram.org/bot${token}/sendMessage`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
@@ -99,8 +128,13 @@ export class HttpConnectors implements ConnectorRegistry {
     const url = job.channel_config?.url;
     if (!url) return { ok: false, skipped: true, error: 'url manquante' };
 
+    const allowPrivate = this.config.webhookAllowPrivate;
+    let pinned: typeof fetch | null = null;
     try {
-      await assertPublicTarget(url, { allowPrivate: this.config.webhookAllowPrivate });
+      const target = await resolvePublicTarget(url, { allowPrivate });
+      // Épinglage DNS uniquement avec le `fetch` global : un `fetchImpl` injecté
+      // (tests) doit rester maître de sa propre connexion.
+      if (!this.injectedFetch) pinned = await pinnedFetch(target.addresses);
     } catch (error) {
       const reason = error instanceof BlockedTargetError ? error.message : 'URL invalide';
       return { ok: false, skipped: true, error: `webhook refusé: ${reason}` };
@@ -117,14 +151,20 @@ export class HttpConnectors implements ConnectorRegistry {
     const secret = job.channel_config?.secret;
     if (secret) headers['x-heartbeat-signature'] = `t=${timestamp},v1=${signWebhookPayload(secret, timestamp, body)}`;
 
+    const fetchImpl = this.injectedFetch ?? pinned ?? fetch;
     try {
-      const response = await this.fetchImpl(url, {
+      const response = await fetchImpl(url, {
         method: 'POST',
         headers,
         body,
+        // Une redirection sortante pourrait viser une cible interne : on la refuse.
+        redirect: 'manual',
         signal: AbortSignal.timeout(DELIVERY_TIMEOUT_MS),
       });
       await response.body?.cancel().catch(() => undefined);
+      if (response.status >= 300 && response.status < 400) {
+        return { ok: false, skipped: true, error: `webhook redirigé (${response.status}) refusé` };
+      }
       if (response.ok) return { ok: true };
       return { ok: false, error: `webhook_http_${response.status}` };
     } catch (error) {
@@ -141,7 +181,7 @@ export class HttpConnectors implements ConnectorRegistry {
     }
 
     try {
-      const response = await this.fetchImpl('https://api.resend.com/emails', {
+      const response = await (this.injectedFetch ?? fetch)('https://api.resend.com/emails', {
         method: 'POST',
         headers: {
           authorization: `Bearer ${this.config.resendApiKey}`,

@@ -8,13 +8,28 @@ function isPublic(pathname: string): boolean {
   return PUBLIC_PATHS.some((prefix) => pathname === prefix || pathname.startsWith(prefix));
 }
 
+/**
+ * Fichiers statiques servis sans session.
+ * Volontairement restreint : un test « contient une extension » laisserait
+ * passer `/dashboard/secret.json`, ce qui contournerait l'authentification.
+ */
+const ASSET_PREFIXES = ['/_astro/', '/_image', '/_server-islands/'];
+const ASSET_FILES = new Set([
+  '/favicon.svg',
+  '/favicon.ico',
+  '/robots.txt',
+  '/sitemap.xml',
+  '/manifest.webmanifest',
+  '/site.webmanifest',
+  '/apple-touch-icon.png',
+]);
+
 function isAsset(pathname: string): boolean {
-  return (
-    pathname.startsWith('/_astro/') ||
-    pathname.startsWith('/_image') ||
-    pathname === '/favicon.svg' ||
-    pathname === '/robots.txt' ||
-    /\.[a-z0-9]{2,5}$/i.test(pathname)
+  if (ASSET_PREFIXES.some((prefix) => pathname.startsWith(prefix))) return true;
+  if (ASSET_FILES.has(pathname)) return true;
+  // Assets racine uniquement (pas de sous-dossier) : /logo.png, /og-image.jpg…
+  return /^\/[a-z0-9][a-z0-9._-]*\.(?:svg|png|jpe?g|gif|webp|avif|ico|css|js|map|woff2?|ttf|txt|xml|webmanifest)$/i.test(
+    pathname,
   );
 }
 

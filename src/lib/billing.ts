@@ -133,6 +133,27 @@ async function handleCheckoutCompleted(
   const customerId = stripeId(session.customer);
   const subscriptionId = stripeId(session.subscription);
 
+  // Une session de checkout peut être « completed » sans paiement encaissé
+  // (moyens de paiement différés : SEPA, virement…). Accorder Pro dans ce cas
+  // ouvrirait le service gratuitement : on attend `invoice.paid` /
+  // `customer.subscription.updated` pour l'activation.
+  const paymentStatus = typeof session.payment_status === 'string' ? session.payment_status : null;
+  if (paymentStatus !== null && paymentStatus !== 'paid' && paymentStatus !== 'no_payment_required') {
+    const profile = await findProfile(admin, { userId, customerId });
+    if (!profile) return { handled: false, reason: 'customer_inconnu' };
+    // On lie tout de même les identifiants Stripe pour que les événements
+    // suivants retrouvent le profil, sans toucher au plan.
+    const { error } = await admin
+      .from('users_profiles')
+      .update({
+        ...(customerId ? { stripe_customer_id: customerId } : {}),
+        ...(subscriptionId ? { stripe_subscription_id: subscriptionId } : {}),
+      })
+      .eq('id', profile.id);
+    if (error) throw dbErrorToApi(error);
+    return { handled: true, reason: `payment_status:${paymentStatus}`, userId: profile.id };
+  }
+
   const profile = await findProfile(admin, { userId, customerId });
   if (!profile) return { handled: false, reason: 'customer_inconnu' };
 
@@ -181,7 +202,9 @@ async function handleSubscriptionUpsert(
     .update({
       plan: keepPro ? 'pro' : 'free',
       subscription_status: status,
-      current_period_end: periodEnd,
+      // Ne jamais écraser une échéance connue par `null` : un événement Stripe
+      // partiel ferait perdre l'accès Pro d'un `past_due` avant terme (§4.3).
+      ...(periodEnd ? { current_period_end: periodEnd } : {}),
       ...(customerId ? { stripe_customer_id: customerId } : {}),
       ...(subscriptionId ? { stripe_subscription_id: subscriptionId } : {}),
       ...limits,
