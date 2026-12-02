@@ -2,10 +2,11 @@
 import { z } from 'zod';
 
 const envSchema = z.object({
-  PUBLIC_SUPABASE_URL: z.string().url('PUBLIC_SUPABASE_URL invalide'),
+  PUBLIC_SUPABASE_URL: z.url('PUBLIC_SUPABASE_URL invalide'),
   PUBLIC_SUPABASE_ANON_KEY: z.string().min(20, 'PUBLIC_SUPABASE_ANON_KEY trop courte'),
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(20, 'SUPABASE_SERVICE_ROLE_KEY trop courte'),
-  PUBLIC_SITE_URL: z.string().url().default('http://localhost:4321'),
+  PUBLIC_SITE_URL: z.url().default('http://localhost:4321'),
+  PUBLIC_CONTACT_EMAIL: z.email().optional(),
   STRIPE_SECRET_KEY: z.string().min(10).optional(),
   STRIPE_WEBHOOK_SECRET: z.string().min(10).optional(),
   STRIPE_PRICE_ID: z.string().min(3).optional(),
@@ -18,6 +19,7 @@ export type ServerEnv = z.infer<typeof envSchema> & {
   supabaseAnonKey: string;
   serviceRoleKey: string;
   siteUrl: string;
+  contactEmail: string;
   version: string;
 };
 
@@ -48,6 +50,7 @@ export function readEnv(source: Record<string, string | undefined> = process.env
       pick(source, 'PUBLIC_SUPABASE_ANON_KEY') ?? pick(buildTime, 'PUBLIC_SUPABASE_ANON_KEY'),
     SUPABASE_SERVICE_ROLE_KEY: pick(source, 'SUPABASE_SERVICE_ROLE_KEY'),
     PUBLIC_SITE_URL: pick(source, 'PUBLIC_SITE_URL') ?? pick(buildTime, 'PUBLIC_SITE_URL'),
+    PUBLIC_CONTACT_EMAIL: pick(source, 'PUBLIC_CONTACT_EMAIL') ?? pick(buildTime, 'PUBLIC_CONTACT_EMAIL'),
     STRIPE_SECRET_KEY: pick(source, 'STRIPE_SECRET_KEY'),
     STRIPE_WEBHOOK_SECRET: pick(source, 'STRIPE_WEBHOOK_SECRET'),
     STRIPE_PRICE_ID: pick(source, 'STRIPE_PRICE_ID'),
@@ -68,6 +71,7 @@ export function readEnv(source: Record<string, string | undefined> = process.env
       supabaseAnonKey: data.PUBLIC_SUPABASE_ANON_KEY,
       serviceRoleKey: data.SUPABASE_SERVICE_ROLE_KEY,
       siteUrl: data.PUBLIC_SITE_URL.replace(/\/$/, ''),
+      contactEmail: data.PUBLIC_CONTACT_EMAIL ?? 'contact@heartbeat.example',
       version: data.APP_VERSION,
     },
     error: null,

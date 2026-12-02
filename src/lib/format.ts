@@ -8,7 +8,7 @@ export function toDate(value: string | Date | null | undefined): Date | null {
 
 export function formatDateTime(value: string | Date | null | undefined): string {
   const date = toDate(value);
-  if (!date) return '—';
+  if (!date) return '-';
   return new Intl.DateTimeFormat('fr-FR', {
     dateStyle: 'medium',
     timeStyle: 'short',
@@ -18,7 +18,7 @@ export function formatDateTime(value: string | Date | null | undefined): string 
 
 export function formatRelative(value: string | Date | null | undefined, now: Date = new Date()): string {
   const date = toDate(value);
-  if (!date) return '—';
+  if (!date) return '-';
   const deltaSec = Math.round((date.getTime() - now.getTime()) / 1000);
   const abs = Math.abs(deltaSec);
   const suffix = deltaSec >= 0 ? 'dans' : 'il y a';
@@ -31,7 +31,7 @@ export function formatRelative(value: string | Date | null | undefined, now: Dat
 }
 
 export function formatDuration(seconds: number | null | undefined): string {
-  if (seconds === null || seconds === undefined) return '—';
+  if (seconds === null || seconds === undefined) return '-';
   const total = Math.max(0, Math.round(seconds));
   if (total < 60) return `${total} s`;
   if (total < 3600) return `${Math.floor(total / 60)} min ${total % 60} s`;

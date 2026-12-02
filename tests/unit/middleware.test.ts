@@ -1,4 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('astro:middleware', () => ({
+  defineMiddleware: (fn: unknown) => fn,
+}));
+
+import { applySecurityHeaders, buildCsp } from '../../src/middleware';
 
 /**
  * Reproduit la logique `isAsset` du middleware pour prouver que les chemins
@@ -51,5 +57,41 @@ describe('middleware — classification des assets', () => {
   it('n’exempte pas les sous-dossiers arbitraires', () => {
     expect(isAsset('/dashboard/logo.png')).toBe(false);
     expect(isAsset('/admin/robots.txt')).toBe(false);
+  });
+});
+
+describe('middleware — en-têtes de sécurité', () => {
+  it('ajoute les en-têtes défensifs par défaut sans HSTS en HTTP local', () => {
+    const res = applySecurityHeaders(new Response('ok'), {
+      supabaseUrl: 'https://proj.supabase.co',
+      siteUrl: 'http://localhost:4321',
+    });
+    expect(res.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(res.headers.get('x-frame-options')).toBe('DENY');
+    expect(res.headers.get('referrer-policy')).toBe('strict-origin-when-cross-origin');
+    expect(res.headers.get('permissions-policy')).toBe('camera=(), microphone=(), geolocation=()');
+    expect(res.headers.get('strict-transport-security')).toBeNull();
+
+    const csp = res.headers.get('content-security-policy') ?? '';
+    expect(csp).toContain("default-src 'self'");
+    expect(csp).toContain('https://proj.supabase.co');
+    expect(csp).toContain('wss://proj.supabase.co');
+    expect(csp).toContain("frame-ancestors 'none'");
+  });
+
+  it('active HSTS quand siteUrl est en HTTPS et préserve un Referrer-Policy existant', () => {
+    const initial = new Response('ok', { headers: { 'referrer-policy': 'no-referrer' } });
+    const res = applySecurityHeaders(initial, {
+      supabaseUrl: 'https://proj.supabase.co',
+      siteUrl: 'https://heartbeat.example.com',
+    });
+    expect(res.headers.get('strict-transport-security')).toBe('max-age=31536000; includeSubDomains');
+    expect(res.headers.get('referrer-policy')).toBe('no-referrer');
+  });
+
+  it('génère une CSP valide même sans configuration Supabase', () => {
+    const csp = buildCsp(null);
+    expect(csp).toContain("connect-src 'self'");
+    expect(csp).not.toContain('undefined');
   });
 });

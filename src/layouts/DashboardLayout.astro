@@ -11,7 +11,7 @@ interface Props {
 const { title, description, user } = Astro.props;
 ---
 
-<BaseLayout title={`${title} — Heartbeat`} description={description} user={user}>
+<BaseLayout title={`${title} | Heartbeat`} description={description} user={user} noindex={true}>
   <div class="container page">
     <slot />
   </div>

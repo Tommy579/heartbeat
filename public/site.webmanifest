@@ -1,0 +1,26 @@
+{
+  "name": "Heartbeat",
+  "short_name": "Heartbeat",
+  "description": "Surveillance cron dead man's switch et uptime HTTP.",
+  "start_url": "/",
+  "display": "standalone",
+  "theme_color": "#0B0F14",
+  "background_color": "#0B0F14",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "/favicon-32x32.png",
+      "sizes": "32x32",
+      "type": "image/png"
+    },
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}

@@ -40,113 +40,182 @@ const openIncidents = monitors.filter((monitor) => monitor.open_incident_id !== 
 const usagePct = quota.max > 0 ? Math.min(100, Math.round((used / quota.max) * 100)) : 0;
 ---
 
-<DashboardLayout title="Tableau de bord" user={user} description="Vue d’ensemble de vos monitors Heartbeat.">
+<DashboardLayout title="Tableau de bord" user={user} description="Vue d'ensemble de vos monitors Heartbeat.">
   <div class="page-header">
     <div>
       <h1>Tableau de bord</h1>
       <p>
         {monitors.length === 0
-          ? 'Aucun monitor pour le moment.'
-          : `${monitors.length} monitor${monitors.length > 1 ? 's' : ''} · ${upCount} en ligne${problemCount > 0 ? ` · ${problemCount} à surveiller` : ''}`}
+          ? 'Aucun monitor configuré.'
+          : `${monitors.length} monitor${monitors.length > 1 ? 's' : ''} actif${monitors.length > 1 ? 's' : ''} ou en pause`}
       </p>
     </div>
-    <div class="row">
+    <div class="row" style="flex-wrap:wrap">
       <div class="usage">
         <span class={`badge ${quota.plan === 'pro' ? 'badge-pro' : 'badge-idle'}`}>{quota.plan === 'pro' ? 'Pro' : 'Free'}</span>
         <div class={`usage-bar ${used >= quota.max ? 'full' : ''}`}><span style={`width:${usagePct}%`}></span></div>
         <span>{used} / {quota.max}</span>
       </div>
-      <a class="btn btn-primary" href="#new-monitor">Nouveau monitor</a>
+      <button class="btn btn-primary" type="button" data-open-create>Nouveau monitor</button>
+    </div>
+  </div>
+
+  <div class="stats" style="margin-bottom:1.25rem">
+    <div class="stat">
+      <div class="stat-label">Total</div>
+      <div class="stat-value">{monitors.length}</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">En ligne</div>
+      <div class="stat-value">{upCount}</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">En alerte</div>
+      <div class="stat-value">{problemCount}</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Incidents ouverts</div>
+      <div class="stat-value">{openIncidents}</div>
     </div>
   </div>
 
   {
     openIncidents > 0 && (
-      <div class="notice notice-danger" style="margin-bottom:1.2rem">
+      <div class="notice notice-danger" style="margin-bottom:1.1rem">
         <strong>{openIncidents} incident{openIncidents > 1 ? 's' : ''} en cours.</strong>
-        Les monitors concernés restent <span class="mono">DOWN</span> jusqu’au prochain signal réussi.
+        Les monitors concernés restent <span class="mono">DOWN</span> jusqu'au prochain signal réussi.
       </div>
     )
   }
 
   {
     quota.plan === 'free' && used >= quota.max && (
-      <div class="notice notice-warn" style="margin-bottom:1.2rem">
+      <div class="notice notice-warn" style="margin-bottom:1.1rem">
         Quota Free saturé ({used}/{quota.max}). <a class="text-link" href="/dashboard/billing">Passer Pro</a>
-        pour créer jusqu’à 50 monitors et descendre à 30 s d’intervalle.
+        pour créer jusqu'à 50 monitors et descendre à 30 s d'intervalle.
       </div>
     )
   }
 
-  <div class="dashboard-grid">
-    <section aria-label="Monitors">
-      {
-        monitors.length === 0 ? (
-          <div class="empty">
-            <h3>Votre premier monitor vous attend</h3>
-            <p>
-              Créez un monitor de type <strong>ping</strong> pour un cron, ou <strong>HTTP</strong> pour
-              surveiller un endpoint. Le monitor reste en attente tant qu’aucun signal n’est reçu.
-            </p>
-            <a class="btn btn-primary" href="#new-monitor">Créer un monitor</a>
-          </div>
-        ) : (
+  {
+    monitors.length > 0 && (
+      <div class="toolbar">
+        <input
+          class="search-input"
+          type="search"
+          placeholder="Rechercher par nom ou slug..."
+          aria-label="Rechercher un monitor"
+          data-monitor-search
+        />
+        <div class="filter-pills" role="group" aria-label="Filtrer par état">
+          <button class="filter-pill active" type="button" data-filter="all">Tous</button>
+          <button class="filter-pill" type="button" data-filter="up">En ligne</button>
+          <button class="filter-pill" type="button" data-filter="alert">En alerte</button>
+          <button class="filter-pill" type="button" data-filter="paused">En pause</button>
+        </div>
+      </div>
+    )
+  }
+
+  <section aria-label="Monitors">
+    {
+      monitors.length === 0 ? (
+        <div class="empty">
+          <h3>Votre premier monitor vous attend</h3>
+          <p>
+            Créez un monitor de type <strong>ping</strong> pour un cron, ou <strong>HTTP</strong> pour
+            surveiller un endpoint. Le monitor reste en attente tant qu'aucun signal n'est reçu.
+          </p>
+          <button class="btn btn-primary" type="button" data-open-create>Créer un monitor</button>
+        </div>
+      ) : (
+        <>
           <div class="grid grid-monitors" data-live-monitors>
             {monitors.map((monitor) => (
               <MonitorCard monitor={monitor} spark={sparks.get(monitor.id) ?? []} />
             ))}
           </div>
-        )
-      }
-
-      {
-        monitors.length > 0 && (
-          <div class="row" style="margin-top:1rem">
-            <span class="faint small">
-              Mise à jour temps réel via Supabase Realtime · chargé {formatDateTime(new Date().toISOString())}
-            </span>
-            <span class="spacer"></span>
-            <button class="btn btn-sm btn-ghost" type="button" data-refresh>Rafraîchir</button>
+          <div class="empty" hidden data-no-results style="margin-top:1rem">
+            <h3>Aucun résultat</h3>
+            <p style="margin-bottom:0">Aucun monitor ne correspond à votre recherche ou filtre actuel.</p>
           </div>
-        )
-      }
-    </section>
+        </>
+      )
+    }
 
-    <aside class="stack" id="new-monitor" style="align-self:start">
-      <div class="card">
-        <MonitorForm
-          mode="create"
-          plan={quota.plan}
-          minIntervalSec={quota.minIntervalSec}
-          maxMonitors={quota.max}
-          used={used}
-        />
-      </div>
+    {
+      monitors.length > 0 && (
+        <div class="row" style="margin-top:1.1rem">
+          <span class="faint small">
+            Temps réel actif · chargé {formatDateTime(new Date().toISOString())}
+          </span>
+          <span class="spacer"></span>
+          <button class="btn btn-sm btn-ghost" type="button" data-refresh>Rafraîchir</button>
+        </div>
+      )
+    }
+  </section>
 
-      <div class="card">
-        <div class="row-between" style="margin-bottom:.6rem">
-          <h3 style="margin:0">Plan {quota.plan === 'pro' ? 'Pro' : 'Free'}</h3>
-          {quota.plan === 'free' && <a class="btn btn-sm" href="/dashboard/billing">Passer Pro</a>}
-        </div>
-        <div class="kv">
-          <dt>Monitors</dt><dd>{used} / {quota.max}</dd>
-          <dt>Intervalle min.</dt><dd>{quota.minIntervalSec} s</dd>
-          <dt>Alertes</dt><dd>E-mail{quota.plan === 'pro' ? ', Telegram, webhook' : ', Telegram'}</dd>
-        </div>
-        <div class="divider"></div>
-        <p class="small" style="margin:0">
-          Astuce : ajoutez votre URL de ping en fin de cron avec <span class="mono">curl -fsS</span> pour
-          être alerté dès qu’un job ne s’exécute plus.
-        </p>
+  <dialog class="modal" data-create-modal aria-labelledby="create-modal-title">
+    <div class="modal-body">
+      <div class="row-between" style="margin-bottom:0.8rem">
+        <span id="create-modal-title" class="small mono faint">Configuration</span>
+        <button class="modal-close" type="button" aria-label="Fermer" data-close-create>✕</button>
       </div>
-    </aside>
-  </div>
+      <MonitorForm
+        mode="create"
+        plan={quota.plan}
+        minIntervalSec={quota.minIntervalSec}
+        maxMonitors={quota.max}
+        used={used}
+      />
+    </div>
+  </dialog>
 </DashboardLayout>
 
 <script>
   import { browserSupabase, userId } from '../../scripts/auth-client';
 
+  const modal = document.querySelector<HTMLDialogElement>('[data-create-modal]');
+  document.querySelectorAll('[data-open-create]').forEach((btn) => {
+    btn.addEventListener('click', () => modal?.showModal());
+  });
+  document.querySelector('[data-close-create]')?.addEventListener('click', () => modal?.close());
+  modal?.addEventListener('click', (event) => {
+    if (event.target === modal) modal.close();
+  });
+
   document.querySelector('[data-refresh]')?.addEventListener('click', () => window.location.reload());
+
+  const searchInput = document.querySelector<HTMLInputElement>('[data-monitor-search]');
+  const filterButtons = document.querySelectorAll<HTMLButtonElement>('[data-filter]');
+  const cards = document.querySelectorAll<HTMLElement>('[data-monitor-card]');
+  const noResults = document.querySelector<HTMLElement>('[data-no-results]');
+  let activeFilter = 'all';
+
+  const applyFilters = () => {
+    const query = (searchInput?.value ?? '').trim().toLowerCase();
+    let visibleCount = 0;
+    cards.forEach((card) => {
+      const state = card.dataset.filterState ?? 'pending';
+      const search = card.dataset.search ?? '';
+      const matchesFilter = activeFilter === 'all' || state === activeFilter;
+      const matchesSearch = query === '' || search.includes(query);
+      const show = matchesFilter && matchesSearch;
+      card.hidden = !show;
+      if (show) visibleCount += 1;
+    });
+    if (noResults) noResults.hidden = visibleCount > 0 || cards.length === 0;
+  };
+
+  searchInput?.addEventListener('input', applyFilters);
+  filterButtons.forEach((button) => {
+    button.addEventListener('click', () => {
+      activeFilter = button.dataset.filter ?? 'all';
+      filterButtons.forEach((btn) => btn.classList.toggle('active', btn === button));
+      applyFilters();
+    });
+  });
 
   const uid = userId();
   if (uid) {
@@ -188,6 +257,14 @@ const usagePct = quota.max > 0 ? Math.min(100, Math.round((used / quota.max) * 1
             card.classList.toggle('is-down', row.state === 'DOWN' && !paused);
             card.classList.toggle('is-late', row.state === 'LATE' && !paused);
             card.dataset.state = row.state;
+            card.dataset.filterState = paused
+              ? 'paused'
+              : row.state === 'DOWN' || row.state === 'LATE'
+                ? 'alert'
+                : row.state === 'UP'
+                  ? 'up'
+                  : 'pending';
+            applyFilters();
           },
         )
         .subscribe();

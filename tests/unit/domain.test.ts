@@ -289,7 +289,7 @@ describe('formatage UI', () => {
     const now = new Date('2026-01-01T12:00:00Z');
     expect(formatRelative('2026-01-01T12:03:00Z', now)).toBe('dans 3 min');
     expect(formatRelative('2026-01-01T11:59:30Z', now)).toBe('il y a 30 s');
-    expect(formatRelative(null, now)).toBe('—');
+    expect(formatRelative(null, now)).toBe('-');
   });
 
   it('associe un ton aux états', () => {

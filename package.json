@@ -8,7 +8,7 @@
     "worker"
   ],
   "scripts": {
-    "dev": "astro dev",
+    "dev": "node --env-file-if-exists=.env ./node_modules/.bin/astro dev",
     "build": "astro build && npm run build:worker",
     "build:worker": "npm run build --workspace worker",
     "preview": "astro preview",

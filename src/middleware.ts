@@ -1,6 +1,6 @@
 import { defineMiddleware } from 'astro:middleware';
 import { createServerClient, parseCookieHeader } from '@supabase/ssr';
-import { readEnv } from './lib/env';
+import { readEnv, type ServerEnv } from './lib/env';
 
 const PUBLIC_PATHS = ['/api/ping/', '/api/billing/webhook', '/api/health'];
 
@@ -33,6 +33,56 @@ function isAsset(pathname: string): boolean {
   );
 }
 
+export function buildCsp(env: Pick<ServerEnv, 'supabaseUrl'> | null): string {
+  const connectSources = ["'self'"];
+  if (env?.supabaseUrl) {
+    try {
+      const origin = new URL(env.supabaseUrl).origin;
+      const wsOrigin = origin.replace(/^http/, 'ws');
+      connectSources.push(origin, wsOrigin);
+    } catch {
+      // Ignore malformed URL
+    }
+  }
+  return [
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-inline'",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com",
+    "img-src 'self' data:",
+    `connect-src ${connectSources.join(' ')}`,
+    "frame-ancestors 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+  ].join('; ');
+}
+
+export function applySecurityHeaders(
+  response: Response,
+  env: Pick<ServerEnv, 'supabaseUrl' | 'siteUrl'> | null,
+): Response {
+  const headers = response.headers;
+  if (!headers.has('x-content-type-options')) {
+    headers.set('x-content-type-options', 'nosniff');
+  }
+  if (!headers.has('x-frame-options')) {
+    headers.set('x-frame-options', 'DENY');
+  }
+  if (!headers.has('referrer-policy')) {
+    headers.set('referrer-policy', 'strict-origin-when-cross-origin');
+  }
+  if (!headers.has('permissions-policy')) {
+    headers.set('permissions-policy', 'camera=(), microphone=(), geolocation=()');
+  }
+  if (!headers.has('content-security-policy')) {
+    headers.set('content-security-policy', buildCsp(env));
+  }
+  if (env?.siteUrl.startsWith('https://') && !headers.has('strict-transport-security')) {
+    headers.set('strict-transport-security', 'max-age=31536000; includeSubDomains');
+  }
+  return response;
+}
+
 export const onRequest = defineMiddleware(async (context, next) => {
   const { pathname } = context.url;
   const { env, error } = readEnv();
@@ -42,8 +92,13 @@ export const onRequest = defineMiddleware(async (context, next) => {
   context.locals.user = null;
   context.locals.supabase = null;
 
-  if (isAsset(pathname) || isPublic(pathname) || !env) {
+  if (isAsset(pathname)) {
     return next();
+  }
+
+  if (isPublic(pathname) || !env) {
+    const response = await next();
+    return applySecurityHeaders(response, env);
   }
 
   const supabase = createServerClient(env.supabaseUrl, env.supabaseAnonKey, {
@@ -86,5 +141,5 @@ export const onRequest = defineMiddleware(async (context, next) => {
   if (pathname.startsWith('/dashboard') || pathname.startsWith('/api/')) {
     response.headers.set('cache-control', 'private, no-store');
   }
-  return response;
+  return applySecurityHeaders(response, env);
 });

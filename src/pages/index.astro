@@ -10,11 +10,11 @@ const demoUrl = `${env?.siteUrl ?? 'https://heartbeat.example.com'}/api/ping/tk_
   <section class="hero">
     <div class="container hero-grid">
       <div>
-        <span class="hero-kicker"><span class="dot" aria-hidden="true"></span> Monitoring dead man’s switch</span>
+        <span class="hero-kicker"><span class="dot" aria-hidden="true"></span> Surveillance cron et uptime HTTP</span>
         <h1>Votre cron s’est arrêté.<br />Vous le saurez avant vos clients.</h1>
         <p class="lead">
-          Heartbeat surveille vos jobs planifiés et vos endpoints HTTP. Un ping manquant, une réponse
-          anormale : l’incident est ouvert, dédupliqué et notifié sur Telegram, webhook ou e-mail.
+          Heartbeat surveille vos jobs planifiés et vos endpoints HTTP. Un ping manquant ou une réponse anormale ouvre
+          un incident unique, dédupliqué et notifié sur Telegram, webhook ou e-mail.
         </p>
         <div class="hero-actions">
           {
@@ -23,32 +23,35 @@ const demoUrl = `${env?.siteUrl ?? 'https://heartbeat.example.com'}/api/ping/tk_
             ) : (
               <>
                 <a class="btn btn-primary" href="/signup">Démarrer gratuitement</a>
-                <a class="btn" href="/login">J’ai déjà un compte</a>
+                <a class="btn" href="/login">Connexion</a>
               </>
             )
           }
         </div>
-        <p class="hero-note">3 monitors offerts · 5 min d’intervalle · sans carte bancaire</p>
+        <p class="hero-note">3 monitors offerts, intervalle 5 min, sans carte bancaire.</p>
       </div>
 
-      <div class="panel" style="padding:1rem">
-        <div class="code-block" style="margin:0">
-          <div class="code-head">
-            <span class="faint small mono">job de sauvegarde — 03:00 UTC</span>
-            <span class="badge badge-ok"><span class="dot" aria-hidden="true"></span> UP</span>
+      <div class="panel">
+        <div class="row-between" style="margin-bottom:0.85rem">
+          <div>
+            <strong style="font-size:0.95rem">Sauvegarde PostgreSQL</strong>
+            <div class="faint small mono">03:00 UTC · ping entrant</div>
           </div>
+          <span class="badge badge-ok"><span class="dot" aria-hidden="true"></span> En ligne</span>
+        </div>
+        <div class="code-block">
           <pre><code>{`$ curl -fsS "${demoUrl}"
 
 {"ok": true, "monitor_state": "UP",
- "next_due_at": "2026-11-29T03:05:00.000Z"}`}</code></pre>
+ "next_due_at": "2026-12-03T03:05:00.000Z"}`}</code></pre>
         </div>
         <div class="divider"></div>
-        <div class="stack-sm" style="font-size:.84rem">
-          <div class="row-between"><span class="muted">Dernier signal</span><strong>il y a 12 s</strong></div>
-          <div class="row-between"><span class="muted">Prochain check</span><strong>dans 4 min 48 s</strong></div>
-          <div class="row-between"><span class="muted">Incidents ouverts</span><strong>0</strong></div>
-          <div class="row-between"><span class="muted">Fenêtre de grâce</span><strong>60 s</strong></div>
-        </div>
+        <dl class="kv">
+          <dt>Dernier signal</dt><dd>il y a 12 s</dd>
+          <dt>Prochain check</dt><dd>dans 4 min 48 s</dd>
+          <dt>Fenêtre de grâce</dt><dd>60 s</dd>
+          <dt>Incidents ouverts</dt><dd>0</dd>
+        </dl>
       </div>
     </div>
   </section>
@@ -56,60 +59,66 @@ const demoUrl = `${env?.siteUrl ?? 'https://heartbeat.example.com'}/api/ping/tk_
   <section class="section" id="features">
     <div class="container">
       <div class="section-head">
-        <h2>Tout ce qu’il faut pour ne plus découvrir une panne par hasard</h2>
-        <p>Deux modes de surveillance, une seule machine à états, zéro doublon d’alerte.</p>
+        <h2>Deux modes de surveillance</h2>
+        <p>Une machine à états unique, conçue pour éviter les faux positifs et les alertes en double.</p>
       </div>
-      <div class="feature-grid">
-        <div class="feature">
-          <div class="feature-icon" aria-hidden="true">♥</div>
-          <h3>Ping entrant</h3>
+      <div class="grid grid-2">
+        <div class="card">
+          <div class="card-header">
+            <h3 style="margin:0">Ping entrant (dead man's switch)</h3>
+            <span class="badge badge-idle">cron &amp; jobs</span>
+          </div>
           <p>
-            Chaque monitor expose une URL secrète. Votre job l’appelle en fin d’exécution ; si le ping
-            n’arrive pas dans l’intervalle + grâce, l’incident s’ouvre. Idéal pour les crons et les
-            sauvegardes.
+            Chaque monitor expose une URL secrète. Votre script l'appelle en fin d'exécution : si le ping n'arrive pas
+            dans l'intervalle augmenté de la grâce, un incident s'ouvre automatiquement.
+          </p>
+          <p class="small" style="margin:0">
+            Supporte <span class="mono">?status=start</span> et <span class="mono">?status=fail</span> pour signaler un
+            échec immédiat sans attendre l'expiration du délai.
           </p>
         </div>
-        <div class="feature">
-          <div class="feature-icon" aria-hidden="true">◎</div>
-          <h3>Checks HTTP</h3>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 style="margin:0">Checks HTTP actifs</h3>
+            <span class="badge badge-idle">API &amp; web</span>
+          </div>
           <p>
-            Le worker interroge votre endpoint à la cadence choisie et vérifie le code attendu, avec
-            latence mesurée et timeout de 10 s.
+            Le worker interroge votre endpoint public en <span class="mono">GET</span>, <span class="mono">HEAD</span>
+            ou <span class="mono">POST</span> à la cadence choisie et vérifie le code HTTP attendu avec mesure de latence.
+          </p>
+          <p class="small" style="margin:0">
+            Protection SSRF intégrée : les adresses privées et locales sont bloquées avant toute requête sortante.
           </p>
         </div>
-        <div class="feature">
-          <div class="feature-icon" aria-hidden="true">⚡</div>
-          <h3>Anti-spam intégré</h3>
-          <p>
-            Un seul incident ouvert par monitor (index unique partiel), une notification par panne et
-            par recovery, cooldown et digest anti-flapping.
-          </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top:0.5rem">
+    <div class="container">
+      <div class="panel panel-accent">
+        <div class="state-flow" aria-label="Machine à états d'un monitor">
+          <span class="badge badge-idle">PENDING</span>
+          <span class="state-arrow">-&gt;</span>
+          <span class="badge badge-ok">UP</span>
+          <span class="state-arrow">-&gt;</span>
+          <span class="badge badge-warn">LATE</span>
+          <span class="state-arrow">-&gt;</span>
+          <span class="badge badge-danger">DOWN</span>
+          <span class="state-arrow">-&gt;</span>
+          <span class="badge badge-ok">RECOVERY</span>
         </div>
-        <div class="feature">
-          <div class="feature-icon" aria-hidden="true">✦</div>
-          <h3>Transitions exactes</h3>
-          <p>
-            <span class="mono">PENDING → UP → LATE → DOWN</span> avec une fenêtre <span class="mono">LATE</span>
-            de <span class="mono">grace + max(60, grace)</span>. Aucun faux positif sur un monitor jamais
-            configuré.
-          </p>
-        </div>
-        <div class="feature">
-          <div class="feature-icon" aria-hidden="true">↗</div>
-          <h3>Telegram &amp; webhooks</h3>
-          <p>
-            Connecteurs signés HMAC, retry avec backoff exponentiel et outbox persistante : un échec
-            d’envoi ne bloque jamais l’état du monitor.
-          </p>
-        </div>
-        <div class="feature">
-          <div class="feature-icon" aria-hidden="true">⌁</div>
-          <h3>API &amp; intégrations</h3>
-          <p>
-            Snippets curl, Python, Node et cron prêts à coller, API REST authentifiée, réponses d’erreur
-            machine-lisibles.
-          </p>
-        </div>
+        <h2 style="font-size:1.3rem">Anti-spam et fenêtre de grâce</h2>
+        <p style="margin-bottom:0.5rem">
+          Un monitor <span class="mono">UP</span> passe <span class="mono">LATE</span> dès que
+          <span class="mono">next_due_at + grace_sec</span> est dépassé, sans ouvrir d'incident. Il ne bascule
+          <span class="mono">DOWN</span> qu'après une marge supplémentaire de <span class="mono">max(60, grace_sec)</span>.
+        </p>
+        <p style="margin:0">
+          Un seul incident ouvert par monitor est garanti en base (index unique partiel) et chaque notification passe par
+          une file persistante avec retry exponentiel et signatures HMAC pour les webhooks.
+        </p>
       </div>
     </div>
   </section>
@@ -117,62 +126,44 @@ const demoUrl = `${env?.siteUrl ?? 'https://heartbeat.example.com'}/api/ping/tk_
   <section class="section" id="pricing">
     <div class="container">
       <div class="section-head">
-        <h2>Un tarif simple, des quotas explicites</h2>
-        <p>Le plan Free couvre les petits projets. Le plan Pro débloque la seconde et les webhooks.</p>
+        <h2>Tarifs explicites</h2>
+        <p>Le plan Free couvre vos premiers crons. Le plan Pro débloque la cadence 30 s et les webhooks signés.</p>
       </div>
       <div class="pricing">
         <div class="price-card">
           <div class="row-between">
-            <h3>Free</h3>
-            <span class="badge badge-idle">0 €</span>
+            <h3 style="margin:0">Free</h3>
+            <span class="badge badge-idle">0 EUR</span>
           </div>
-          <div class="price">0 € <small>/ mois</small></div>
+          <div class="price">0 EUR <small>/ mois</small></div>
           <ul class="price-list">
             <li>3 monitors</li>
             <li>Intervalle minimum 5 min</li>
-            <li>Alertes e-mail &amp; Telegram</li>
+            <li>Alertes e-mail et Telegram</li>
             <li>Rétention des pings 30 jours</li>
             <li>Digest anti-flapping</li>
             <li class="off">Webhooks sortants</li>
             <li class="off">Intervalle 30 s</li>
           </ul>
-          <a class="btn btn-block" href="/signup">Créer un compte</a>
+          <a class="btn btn-block" style="margin-top:auto" href="/signup">Créer un compte</a>
         </div>
+
         <div class="price-card featured">
           <div class="row-between">
-            <h3>Pro</h3>
+            <h3 style="margin:0">Pro</h3>
             <span class="badge badge-pro">Recommandé</span>
           </div>
-          <div class="price">9 € <small>/ mois</small></div>
+          <div class="price">9 EUR <small>/ mois</small></div>
           <ul class="price-list">
             <li>50 monitors</li>
             <li>Intervalle minimum 30 s</li>
-            <li>Webhooks HTTP signés</li>
+            <li>Webhooks HTTP signés HMAC</li>
             <li>Rétention des pings 90 jours</li>
             <li>500 000 checks HTTP / mois</li>
-            <li>Historique d’incidents 365 jours</li>
+            <li>Historique d'incidents 365 jours</li>
           </ul>
-          <a class="btn btn-primary btn-block" href="/signup">Passer Pro</a>
+          <a class="btn btn-primary btn-block" style="margin-top:auto" href="/signup">Passer Pro</a>
         </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="section" style="padding-top:0">
-    <div class="container container-narrow">
-      <div class="panel panel-accent">
-        <h2 style="font-size:1.3rem">Comment fonctionne la fenêtre de grâce ?</h2>
-        <p style="margin-bottom:.6rem">
-          Un monitor <span class="mono">UP</span> passe <span class="mono">LATE</span> dès que
-          <span class="mono">next_due_at + grace_sec</span> est dépassé (aucun incident, aucune alerte).
-          Il ne bascule <span class="mono">DOWN</span> qu’après une marge supplémentaire de
-          <span class="mono">max(60, grace_sec)</span> : la gigue de cron et les cold starts n’ouvrent
-          jamais d’incident.
-        </p>
-        <p style="margin:0">
-          Un ping <span class="mono">?status=fail</span> déclenche en revanche un incident immédiat, sans
-          attendre la fenêtre.
-        </p>
       </div>
     </div>
   </section>

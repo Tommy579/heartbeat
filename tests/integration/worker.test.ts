@@ -144,7 +144,7 @@ describe('moteur worker — évaluation cron', () => {
   it('ne renotifie pas un incident déjà notifié (T7)', async () => {
     const userId = await createUser(t.db, { notifyEmail: false });
     await createChannel(t.db, userId, 'telegram', { chat_id: '7' });
-    const monitor = await createMonitor(t.db, userId, { state: 'UP', nextDueAt: BASE });
+    await createMonitor(t.db, userId, { state: 'UP', nextDueAt: BASE });
     const connectors = new RecordingConnectors();
     const engine = new Engine({
       repo: t.repo,

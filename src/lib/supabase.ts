@@ -28,10 +28,3 @@ export function createTokenClient(env: ServerEnv, accessToken: string): AdminCli
     global: { headers: { Authorization: `Bearer ${accessToken}` } },
   });
 }
-
-/** Client navigateur (cookies partagés avec le SSR via @supabase/ssr). */
-export function createBrowserSupabase(env: ServerEnv): AdminClient {
-  return createClient(env.supabaseUrl, env.supabaseAnonKey, {
-    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
-  });
-}

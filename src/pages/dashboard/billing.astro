@@ -34,10 +34,10 @@ const usagePct = quota.max > 0 ? Math.min(100, Math.round((used / quota.max) * 1
 <DashboardLayout title="Facturation" user={user} description="Plan, quotas et canaux de notification Heartbeat.">
   <div class="page-header">
     <div>
-      <h1>Facturation &amp; canaux</h1>
+      <h1>Facturation et canaux</h1>
       <p>Gérez votre plan, vos quotas et les destinations d’alerte.</p>
     </div>
-    <a class="btn" href="/dashboard">← Tableau de bord</a>
+    <a class="btn" href="/dashboard">Tableau de bord</a>
   </div>
 
   {
@@ -58,7 +58,7 @@ const usagePct = quota.max > 0 ? Math.min(100, Math.round((used / quota.max) * 1
   {
     profile.subscription_status === 'past_due' && (
       <div class="notice notice-warn" style="margin-bottom:1.2rem">
-        Le dernier paiement a échoué. L’accès Pro est maintenu jusqu’au
+        Le dernier paiement a échoué. L’accès Pro est maintenu jusqu’au{' '}
         {formatDateTime(profile.current_period_end)}, puis le compte basculera automatiquement en Free.
       </div>
     )
@@ -69,14 +69,14 @@ const usagePct = quota.max > 0 ? Math.min(100, Math.round((used / quota.max) * 1
       <div class="card-header">
         <div>
           <h3 style="margin:0">Plan actuel</h3>
-          <p class="small" style="margin:.2rem 0 0">{isPro ? 'Toutes les fonctionnalités Pro.' : 'Le nécessaire pour démarrer.'}</p>
+          <p class="small" style="margin:0.2rem 0 0">{isPro ? 'Toutes les fonctionnalités Pro.' : 'Le nécessaire pour démarrer.'}</p>
         </div>
         <span class={`badge ${isPro ? 'badge-pro' : 'badge-idle'}`}>{isPro ? 'Pro' : 'Free'}</span>
       </div>
 
-      <div class="price" style="font-size:1.7rem">{isPro ? '9 €' : '0 €'} <small>/ mois</small></div>
+      <div class="price" style="font-size:1.7rem">{isPro ? '9 EUR' : '0 EUR'} <small>/ mois</small></div>
 
-      <dl class="kv" style="margin-top:.8rem">
+      <dl class="kv" style="margin-top:0.8rem">
         <dt>Statut d’abonnement</dt>
         <dd>{statusLabels[profile.subscription_status] ?? profile.subscription_status}</dd>
         <dt>Fin de période</dt>
@@ -93,18 +93,26 @@ const usagePct = quota.max > 0 ? Math.min(100, Math.round((used / quota.max) * 1
 
       {
         isPro ? (
-          <p class="small" style="margin:0">
-            Abonnement géré par Stripe. Pour résilier ou changer de moyen de paiement, contactez le support
-            en précisant l’e-mail de votre compte.
-          </p>
+          <div class="stack-sm">
+            {profile.stripe_customer_id ? (
+              <button class="btn btn-block" type="button" data-portal>
+                Gérer mon abonnement (Stripe)
+              </button>
+            ) : (
+              <p class="small" style="margin:0">
+                Plan Pro actif. Aucun identifiant client Stripe rattaché pour le portail libre-service.
+              </p>
+            )}
+            <span class="faint small">Modifiez votre moyen de paiement, téléchargez vos factures ou résiliez à tout moment.</span>
+          </div>
         ) : (
           <div class="stack-sm">
-            <button class="btn btn-primary btn-block" type="button" data-checkout>Passer au plan Pro — 9 €/mois</button>
-            <span class="faint small">50 monitors · 30 s · webhooks · rétention 90 j. Annulable à tout moment.</span>
+            <button class="btn btn-primary btn-block" type="button" data-checkout>Passer au plan Pro (9 EUR/mois)</button>
+            <span class="faint small">50 monitors, intervalle 30 s, webhooks signés, rétention 90 j. Annulable à tout moment.</span>
           </div>
         )
       }
-      <div class="form-error" data-billing-error role="alert" style="margin-top:.7rem"></div>
+      <div class="form-error" data-billing-error role="alert" style="margin-top:0.7rem"></div>
     </div>
 
     <div class="card">
@@ -115,7 +123,7 @@ const usagePct = quota.max > 0 ? Math.min(100, Math.round((used / quota.max) * 1
 
       <div class="stack">
         <div>
-          <div class="row-between" style="font-size:.83rem;margin-bottom:.35rem">
+          <div class="row-between" style="font-size:0.83rem;margin-bottom:0.35rem">
             <span class="muted">Monitors</span>
             <span>{used} / {quota.max}</span>
           </div>
@@ -132,8 +140,7 @@ const usagePct = quota.max > 0 ? Math.min(100, Math.round((used / quota.max) * 1
 
       <div class="divider"></div>
       <p class="small" style="margin:0">
-        Les quotas sont appliqués côté API (RPC <span class="mono">assert_monitor_quota</span>) et côté SQL :
-        l’UI ne fait qu’anticiper le refus.
+        Les quotas sont appliqués côté API (RPC <span class="mono">assert_monitor_quota</span>) et côté SQL.
       </p>
     </div>
   </div>
@@ -142,13 +149,15 @@ const usagePct = quota.max > 0 ? Math.min(100, Math.round((used / quota.max) * 1
     <div class="card-header">
       <div>
         <h3 id="channels-title" style="margin:0">Canaux de notification</h3>
-        <p class="small" style="margin:.2rem 0 0">
+        <p class="small" style="margin:0.2rem 0 0">
           E-mail toujours actif (profil). Ajoutez Telegram ou un webhook signé pour les alertes
           <span class="mono">down</span> et <span class="mono">recovery</span>.
         </p>
       </div>
       <span class={`badge ${isPro ? 'badge-pro' : 'badge-idle'}`}>{channels.length} canal{channels.length > 1 ? 'aux' : ''} + e-mail</span>
     </div>
+
+    <div class="form-error" data-channel-delete-error role="alert" style="margin-bottom:0.9rem"></div>
 
     {
       channels.length === 0 ? (
@@ -163,9 +172,9 @@ const usagePct = quota.max > 0 ? Math.min(100, Math.round((used / quota.max) * 1
               {channels.map((channel) => (
                 <tr>
                   <td><span class="badge badge-idle">{channel.kind}</span></td>
-                  <td>{channel.label ?? '—'}</td>
+                  <td>{channel.label ?? '-'}</td>
                   <td class="mono small">{channel.kind === 'telegram' ? channel.chat_id : channel.url}</td>
-                  <td class="small">{channel.has_secret ? 'HMAC activée' : '—'}</td>
+                  <td class="small">{channel.has_secret ? 'HMAC activée' : '-'}</td>
                   <td style="text-align:right">
                     <button class="btn btn-sm btn-danger" type="button" data-channel-delete={channel.id}>Supprimer</button>
                   </td>
@@ -186,7 +195,7 @@ const usagePct = quota.max > 0 ? Math.min(100, Math.round((used / quota.max) * 1
           <label for="channel-kind">Type</label>
           <select id="channel-kind" name="kind">
             <option value="telegram">Telegram</option>
-            <option value="webhook" disabled={!isPro}>Webhook HTTP{isPro ? '' : ' — Pro'}</option>
+            <option value="webhook" disabled={!isPro}>Webhook HTTP{isPro ? '' : ' (Pro)'}</option>
           </select>
         </div>
         <div class="field">
@@ -221,12 +230,24 @@ const usagePct = quota.max > 0 ? Math.min(100, Math.round((used / quota.max) * 1
       </div>
     </form>
   </section>
+
+  <dialog class="modal" data-channel-confirm-dialog aria-labelledby="channel-confirm-title">
+    <div class="modal-body">
+      <h3 id="channel-confirm-title" style="margin-bottom:0.45rem">Supprimer ce canal</h3>
+      <p style="margin-bottom:1.2rem">Les notifications en attente vers ce canal seront ignorées.</p>
+      <div class="row" style="justify-content:flex-end">
+        <button class="btn" type="button" data-channel-cancel>Annuler</button>
+        <button class="btn btn-danger" type="button" data-channel-ok>Supprimer</button>
+      </div>
+    </div>
+  </dialog>
 </DashboardLayout>
 
 <script>
   const errorBox = document.querySelector<HTMLElement>('[data-billing-error]');
   document.querySelector('[data-checkout]')?.addEventListener('click', async (event) => {
     const button = event.currentTarget as HTMLButtonElement;
+    errorBox?.classList.remove('visible');
     button.disabled = true;
     button.textContent = 'Redirection vers Stripe…';
     try {
@@ -238,7 +259,7 @@ const usagePct = quota.max > 0 ? Math.min(100, Math.round((used / quota.max) * 1
           errorBox.classList.add('visible');
         }
         button.disabled = false;
-        button.textContent = 'Passer au plan Pro — 9 €/mois';
+        button.textContent = 'Passer au plan Pro (9 EUR/mois)';
         return;
       }
       window.location.href = body.url;
@@ -248,7 +269,35 @@ const usagePct = quota.max > 0 ? Math.min(100, Math.round((used / quota.max) * 1
         errorBox.classList.add('visible');
       }
       button.disabled = false;
-      button.textContent = 'Passer au plan Pro — 9 €/mois';
+      button.textContent = 'Passer au plan Pro (9 EUR/mois)';
+    }
+  });
+
+  document.querySelector('[data-portal]')?.addEventListener('click', async (event) => {
+    const button = event.currentTarget as HTMLButtonElement;
+    errorBox?.classList.remove('visible');
+    button.disabled = true;
+    button.textContent = 'Ouverture du portail Stripe…';
+    try {
+      const response = await fetch('/api/billing/portal', { method: 'POST' });
+      const body = await response.json().catch(() => null);
+      if (!response.ok || !body?.url) {
+        if (errorBox) {
+          errorBox.textContent = body?.error?.message ?? `Erreur ${response.status}`;
+          errorBox.classList.add('visible');
+        }
+        button.disabled = false;
+        button.textContent = 'Gérer mon abonnement (Stripe)';
+        return;
+      }
+      window.location.href = body.url;
+    } catch {
+      if (errorBox) {
+        errorBox.textContent = 'Portail Stripe indisponible, réessayez.';
+        errorBox.classList.add('visible');
+      }
+      button.disabled = false;
+      button.textContent = 'Gérer mon abonnement (Stripe)';
     }
   });
 
@@ -343,17 +392,56 @@ const usagePct = quota.max > 0 ? Math.min(100, Math.round((used / quota.max) * 1
     });
   }
 
-  document.querySelectorAll<HTMLButtonElement>('[data-channel-delete]').forEach((button) => {
-    button.addEventListener('click', async () => {
-      if (!window.confirm('Supprimer ce canal ? Les notifications en attente vers ce canal seront ignorées.')) return;
-      button.disabled = true;
-      const response = await fetch(`/api/channels/${button.dataset.channelDelete}`, { method: 'DELETE' });
-      if (response.status === 204) {
-        window.location.reload();
+  const channelConfirm = document.querySelector<HTMLDialogElement>('[data-channel-confirm-dialog]');
+  const channelOk = channelConfirm?.querySelector<HTMLButtonElement>('[data-channel-ok]');
+  const channelCancel = channelConfirm?.querySelector<HTMLButtonElement>('[data-channel-cancel]');
+  const deleteErrorBox = document.querySelector<HTMLElement>('[data-channel-delete-error]');
+
+  const askChannelDelete = (): Promise<boolean> =>
+    new Promise((resolve) => {
+      if (!channelConfirm || !channelOk || !channelCancel) {
+        resolve(false);
         return;
       }
-      const body = await response.json().catch(() => null);
-      window.alert(body?.error?.message ?? `Erreur ${response.status}`);
+      const cleanup = (result: boolean) => {
+        channelOk.removeEventListener('click', onOk);
+        channelCancel.removeEventListener('click', onCancel);
+        channelConfirm.removeEventListener('cancel', onCancel);
+        channelConfirm.close();
+        resolve(result);
+      };
+      const onOk = () => cleanup(true);
+      const onCancel = () => cleanup(false);
+
+      channelOk.addEventListener('click', onOk);
+      channelCancel.addEventListener('click', onCancel);
+      channelConfirm.addEventListener('cancel', onCancel);
+      channelConfirm.showModal();
+    });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-channel-delete]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      deleteErrorBox?.classList.remove('visible');
+      const confirmed = await askChannelDelete();
+      if (!confirmed) return;
+      button.disabled = true;
+      try {
+        const response = await fetch(`/api/channels/${button.dataset.channelDelete}`, { method: 'DELETE' });
+        if (response.status === 204) {
+          window.location.reload();
+          return;
+        }
+        const body = await response.json().catch(() => null);
+        if (deleteErrorBox) {
+          deleteErrorBox.textContent = body?.error?.message ?? `Erreur ${response.status}`;
+          deleteErrorBox.classList.add('visible');
+        }
+      } catch {
+        if (deleteErrorBox) {
+          deleteErrorBox.textContent = 'Réseau indisponible lors de la suppression.';
+          deleteErrorBox.classList.add('visible');
+        }
+      }
       button.disabled = false;
     });
   });

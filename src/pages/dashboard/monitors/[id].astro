@@ -67,8 +67,8 @@ const maxLatency = Math.max(1, ...chartPings.map((ping) => ping.latency_ms ?? 0)
 
 <DashboardLayout title={row.name} user={user} description={`Détail du monitor ${row.name}`}>
   <div data-page-monitor-id={row.id} hidden></div>
-  <div class="row" style="margin-bottom:.8rem">
-    <a class="faint small" href="/dashboard">← Tableau de bord</a>
+  <div class="row" style="margin-bottom:0.8rem">
+    <a class="faint small" href="/dashboard">Tableau de bord</a>
     <span class="faint small">/</span>
     <span class="faint small mono">{row.slug}</span>
   </div>
@@ -80,7 +80,7 @@ const maxLatency = Math.max(1, ...chartPings.map((ping) => ping.latency_ms ?? 0)
         <StateBadge state={row.state} paused={row.paused} />
         {row.needs_review && <span class="badge badge-warn">À revoir</span>}
       </div>
-      <p class="small" style="margin:.35rem 0 0">
+      <p class="small" style="margin:0.35rem 0 0">
         {row.kind === 'http' ? `Check HTTP ${row.http_method}` : 'Ping entrant (dead man’s switch)'} ·
         intervalle {formatInterval(row.interval_sec)} · grâce {row.grace_sec} s
       </p>
@@ -93,11 +93,11 @@ const maxLatency = Math.max(1, ...chartPings.map((ping) => ping.latency_ms ?? 0)
     </div>
   </div>
 
-  <div class="form-error" data-action-error role="alert"></div>
+  <div class="form-error" data-action-error role="alert" style="margin-bottom:1rem"></div>
 
   {
     row.needs_review && (
-      <div class="notice notice-warn" style="margin-bottom:1.2rem">
+      <div class="notice notice-warn" style="margin-bottom:1.1rem">
         <strong>Action requise.</strong> Ce monitor a été mis en pause automatiquement lors d’une
         rétrogradation de plan, ou son intervalle est inférieur au minimum Free. Réactivez-le manuellement
         ou ajustez son intervalle à 300 s minimum.
@@ -107,7 +107,7 @@ const maxLatency = Math.max(1, ...chartPings.map((ping) => ping.latency_ms ?? 0)
 
   {
     row.paused && (
-      <div class="notice" style="margin-bottom:1.2rem">
+      <div class="notice" style="margin-bottom:1.1rem">
         Monitor en pause : l’évaluation cron est suspendue, l’état est gelé et aucun nouvel incident ne sera
         ouvert. Un ping reçu répond <span class="mono">409 MONITOR_PAUSED</span>.
       </div>
@@ -116,9 +116,9 @@ const maxLatency = Math.max(1, ...chartPings.map((ping) => ping.latency_ms ?? 0)
 
   {
     openIncident && (
-      <div class="notice notice-danger" style="margin-bottom:1.2rem">
+      <div class="notice notice-danger" style="margin-bottom:1.1rem">
         <strong>Incident ouvert depuis {formatRelative(openIncident.started_at)}</strong>
-        {openIncident.cause ? ` — cause : ${openIncident.cause}` : ''}.
+        {openIncident.cause ? ` : ${openIncident.cause}` : ''}.
         Il sera résolu automatiquement au prochain signal réussi.
       </div>
     )
@@ -128,7 +128,7 @@ const maxLatency = Math.max(1, ...chartPings.map((ping) => ping.latency_ms ?? 0)
     <div class="stat">
       <div class="stat-label">Uptime 24 h</div>
       <div class="stat-value">
-        {stats.uptime_pct !== null ? `${stats.uptime_pct}` : '—'}<small>{stats.uptime_pct !== null ? ' %' : ''}</small>
+        {stats.uptime_pct !== null ? `${stats.uptime_pct}` : '-'}<small>{stats.uptime_pct !== null ? ' %' : ''}</small>
       </div>
     </div>
     <div class="stat">
@@ -138,7 +138,7 @@ const maxLatency = Math.max(1, ...chartPings.map((ping) => ping.latency_ms ?? 0)
     <div class="stat">
       <div class="stat-label">Latence moyenne</div>
       <div class="stat-value">
-        {stats.avg_latency_ms !== null ? stats.avg_latency_ms : '—'}<small>{stats.avg_latency_ms !== null ? ' ms' : ''}</small>
+        {stats.avg_latency_ms !== null ? stats.avg_latency_ms : '-'}<small>{stats.avg_latency_ms !== null ? ' ms' : ''}</small>
       </div>
     </div>
     <div class="stat">
@@ -150,7 +150,7 @@ const maxLatency = Math.max(1, ...chartPings.map((ping) => ping.latency_ms ?? 0)
   <div class="grid grid-2" style="margin-bottom:1.2rem">
     <div class="card">
       <div class="card-header">
-        <h3 style="margin:0">État &amp; échéances</h3>
+        <h3 style="margin:0">État et échéances</h3>
         <span class={`badge ${tone === 'ok' ? 'badge-ok' : tone === 'warn' ? 'badge-warn' : tone === 'down' ? 'badge-danger' : 'badge-idle'}`}>
           {row.paused ? 'gelé' : stateLabel(row.state)}
         </span>
@@ -160,8 +160,8 @@ const maxLatency = Math.max(1, ...chartPings.map((ping) => ping.latency_ms ?? 0)
         <dt>Changement d’état</dt><dd>{formatDateTime(row.state_changed_at)}</dd>
         <dt>Prochain check</dt><dd>{formatDateTime(row.next_due_at)}</dd>
         <dt>Échecs consécutifs</dt><dd>{row.consecutive_failures}</dd>
-        <dt>Dernier code HTTP</dt><dd>{row.last_status_code ?? '—'}</dd>
-        <dt>Dernière latence</dt><dd>{row.last_latency_ms !== null ? `${row.last_latency_ms} ms` : '—'}</dd>
+        <dt>Dernier code HTTP</dt><dd>{row.last_status_code ?? '-'}</dd>
+        <dt>Dernière latence</dt><dd>{row.last_latency_ms !== null ? `${row.last_latency_ms} ms` : '-'}</dd>
         <dt>Créé le</dt><dd>{formatDateTime(row.created_at)}</dd>
       </dl>
     </div>
@@ -178,7 +178,7 @@ const maxLatency = Math.max(1, ...chartPings.map((ping) => ping.latency_ms ?? 0)
               <input readonly value={`${env.siteUrl}/api/ping/${row.ping_token}`} data-ping-url aria-label="URL de ping" />
               <span class="field-hint">Cette URL est secrète. Toute personne qui la possède peut envoyer un ping.</span>
             </div>
-            <div class="row" style="margin-top:.7rem">
+            <div class="row" style="margin-top:0.75rem;flex-wrap:wrap">
               <button class="btn btn-sm" type="button" data-copy-url>Copier</button>
               <button class="btn btn-sm btn-ghost" type="button" data-test-ping>Tester un ping</button>
               <span class="spacer"></span>
@@ -191,7 +191,7 @@ const maxLatency = Math.max(1, ...chartPings.map((ping) => ping.latency_ms ?? 0)
               <label for="target-readonly">URL surveillée</label>
               <input id="target-readonly" readonly value={row.target_url ?? ''} />
             </div>
-            <dl class="kv" style="margin-top:.7rem">
+            <dl class="kv" style="margin-top:0.75rem">
               <dt>Méthode</dt><dd>{row.http_method}</dd>
               <dt>Statut attendu</dt><dd>{row.expected_status}</dd>
               <dt>Timeout worker</dt><dd>10 s · 3 redirections max</dd>
@@ -215,7 +215,7 @@ const maxLatency = Math.max(1, ...chartPings.map((ping) => ping.latency_ms ?? 0)
           {chartPings.map((ping) => {
             const latency = ping.latency_ms ?? 0;
             const height = 25 + Math.round((latency / maxLatency) * 75);
-            const title = `${formatDateTime(ping.received_at)} — ${ping.ok ? 'ok' : 'échec'}${ping.status_code ? ` (${ping.status_code})` : ''}${ping.latency_ms !== null ? ` · ${ping.latency_ms} ms` : ''}`;
+            const title = `${formatDateTime(ping.received_at)} : ${ping.ok ? 'ok' : 'échec'}${ping.status_code ? ` (${ping.status_code})` : ''}${ping.latency_ms !== null ? ` · ${ping.latency_ms} ms` : ''}`;
             return <span class={ping.ok ? '' : 'bad'} style={`height:${ping.ok ? height : Math.max(20, height - 20)}%`} title={title}></span>;
           })}
         </div>
@@ -223,24 +223,13 @@ const maxLatency = Math.max(1, ...chartPings.map((ping) => ping.latency_ms ?? 0)
     }
   </div>
 
-  <section id="edit" class="card" style="margin-bottom:1.2rem">
-    <MonitorForm
-      mode="edit"
-      monitor={toMonitorDto(row, env.siteUrl)}
-      plan={quota.plan}
-      minIntervalSec={quota.minIntervalSec}
-      maxMonitors={quota.max}
-      used={used}
-    />
-  </section>
-
   {
     row.kind === 'ping' && (
       <section id="snippets" class="card" style="margin-bottom:1.2rem">
         <div class="card-header">
           <div>
             <h3 style="margin:0">Intégration</h3>
-            <p class="small" style="margin:.2rem 0 0">Ajoutez cet appel en fin de job. Un <span class="mono">?status=fail</span> ouvre un incident immédiat.</p>
+            <p class="small" style="margin:0.2rem 0 0">Ajoutez cet appel en fin de job. Un <span class="mono">?status=fail</span> ouvre un incident immédiat.</p>
           </div>
         </div>
         <Snippets pingUrl={`${env.siteUrl}/api/ping/${row.ping_token}`} intervalSec={row.interval_sec} />
@@ -256,7 +245,7 @@ const maxLatency = Math.max(1, ...chartPings.map((ping) => ping.latency_ms ?? 0)
       </div>
       {
         incidents.length === 0 ? (
-          <p class="small" style="margin:0">Aucun incident. C’est bon signe.</p>
+          <p class="small" style="margin:0">Aucun incident enregistré.</p>
         ) : (
           <div class="table-wrap">
             <table>
@@ -268,7 +257,7 @@ const maxLatency = Math.max(1, ...chartPings.map((ping) => ping.latency_ms ?? 0)
                   <tr>
                     <td>{formatDateTime(incident.started_at)}</td>
                     <td>{incident.resolved_at ? formatDuration(incident.duration_sec) : 'en cours'}</td>
-                    <td class="mono small">{incident.cause ?? '—'}</td>
+                    <td class="mono small">{incident.cause ?? '-'}</td>
                     <td>
                       {incident.resolved_at ? (
                         <span class="badge badge-ok">résolu</span>
@@ -307,8 +296,8 @@ const maxLatency = Math.max(1, ...chartPings.map((ping) => ping.latency_ms ?? 0)
                     <td>
                       <span class={`badge ${ping.ok ? 'badge-ok' : 'badge-danger'}`}>{ping.ok ? 'ok' : 'échec'}</span>
                     </td>
-                    <td>{ping.status_code ?? '—'}</td>
-                    <td>{ping.latency_ms !== null ? `${ping.latency_ms} ms` : '—'}</td>
+                    <td>{ping.status_code ?? '-'}</td>
+                    <td>{ping.latency_ms !== null ? `${ping.latency_ms} ms` : '-'}</td>
                   </tr>
                 ))}
               </tbody>
@@ -319,21 +308,43 @@ const maxLatency = Math.max(1, ...chartPings.map((ping) => ping.latency_ms ?? 0)
     </div>
   </div>
 
-  <div class="card" style="border-color:rgba(248,113,113,.25)">
+  <section id="edit" class="card" style="margin-bottom:1.2rem">
+    <MonitorForm
+      mode="edit"
+      monitor={toMonitorDto(row, env.siteUrl)}
+      plan={quota.plan}
+      minIntervalSec={quota.minIntervalSec}
+      maxMonitors={quota.max}
+      used={used}
+    />
+  </section>
+
+  <div class="card" style="border-color:rgba(229,72,77,0.35)">
     <div class="row-between">
       <div>
-        <h3 style="margin:0 0 .2rem">Zone sensible</h3>
+        <h3 style="margin:0 0 0.2rem">Zone sensible</h3>
         <p class="small" style="margin:0">La suppression est définitive : pings, incidents et historique sont supprimés en cascade.</p>
       </div>
       <button class="btn btn-danger" type="button" data-delete>Supprimer le monitor</button>
     </div>
-    <div class="form-error" data-delete-error role="alert" style="margin-top:.8rem"></div>
+    <div class="form-error" data-delete-error role="alert" style="margin-top:0.8rem"></div>
   </div>
 
   <p class="faint small" style="margin-top:1.2rem">
     Dernière mise à jour {formatDateTime(new Date().toISOString())} ·
     <a class="text-link" href={monitorUrl}>lien direct</a>
   </p>
+
+  <dialog class="modal" data-confirm-dialog aria-labelledby="confirm-title">
+    <div class="modal-body">
+      <h3 id="confirm-title" data-confirm-title style="margin-bottom:0.45rem">Confirmer</h3>
+      <p data-confirm-message style="margin-bottom:1.2rem"></p>
+      <div class="row" style="justify-content:flex-end">
+        <button class="btn" type="button" data-confirm-cancel>Annuler</button>
+        <button class="btn btn-danger" type="button" data-confirm-ok>Confirmer</button>
+      </div>
+    </div>
+  </dialog>
 </DashboardLayout>
 
 <script>
@@ -348,14 +359,54 @@ const maxLatency = Math.max(1, ...chartPings.map((ping) => ping.latency_ms ?? 0)
     box.classList.add('visible');
   };
 
-  document.querySelector('[data-copy-url]')?.addEventListener('click', async () => {
+  const confirmModal = document.querySelector<HTMLDialogElement>('[data-confirm-dialog]');
+  const confirmTitle = confirmModal?.querySelector<HTMLElement>('[data-confirm-title]');
+  const confirmMsg = confirmModal?.querySelector<HTMLElement>('[data-confirm-message]');
+  const confirmOk = confirmModal?.querySelector<HTMLButtonElement>('[data-confirm-ok]');
+  const confirmCancel = confirmModal?.querySelector<HTMLButtonElement>('[data-confirm-cancel]');
+
+  const askConfirm = (title: string, message: string, okLabel: string): Promise<boolean> =>
+    new Promise((resolve) => {
+      if (!confirmModal || !confirmTitle || !confirmMsg || !confirmOk || !confirmCancel) {
+        resolve(false);
+        return;
+      }
+      confirmTitle.textContent = title;
+      confirmMsg.textContent = message;
+      confirmOk.textContent = okLabel;
+
+      const cleanup = (result: boolean) => {
+        confirmOk.removeEventListener('click', onOk);
+        confirmCancel.removeEventListener('click', onCancel);
+        confirmModal.removeEventListener('cancel', onCancel);
+        confirmModal.close();
+        resolve(result);
+      };
+      const onOk = () => cleanup(true);
+      const onCancel = () => cleanup(false);
+
+      confirmOk.addEventListener('click', onOk);
+      confirmCancel.addEventListener('click', onCancel);
+      confirmModal.addEventListener('cancel', onCancel);
+      confirmModal.showModal();
+    });
+
+  document.querySelector<HTMLButtonElement>('[data-copy-url]')?.addEventListener('click', async (event) => {
+    const button = event.currentTarget as HTMLButtonElement;
     const input = document.querySelector<HTMLInputElement>('[data-ping-url]');
     if (!input) return;
     try {
       await navigator.clipboard.writeText(input.value);
+      button.textContent = 'Copié';
+      window.setTimeout(() => {
+        button.textContent = 'Copier';
+      }, 1500);
     } catch {
       input.select();
-      document.execCommand('copy');
+      button.textContent = 'Sélectionné';
+      window.setTimeout(() => {
+        button.textContent = 'Copier';
+      }, 1500);
     }
   });
 
@@ -369,7 +420,7 @@ const maxLatency = Math.max(1, ...chartPings.map((ping) => ping.latency_ms ?? 0)
       const response = await fetch(input.value, { method: 'POST' });
       const body = await response.json().catch(() => null);
       if (response.ok) {
-        button.textContent = `OK · ${body?.monitor_state ?? 'UP'}`;
+        button.textContent = `OK (${body?.monitor_state ?? 'UP'})`;
         window.setTimeout(() => window.location.reload(), 700);
       } else {
         showError(body?.error?.message ?? `Erreur ${response.status}`);
@@ -384,7 +435,13 @@ const maxLatency = Math.max(1, ...chartPings.map((ping) => ping.latency_ms ?? 0)
   });
 
   document.querySelector('[data-rotate]')?.addEventListener('click', async () => {
-    if (!window.confirm('Régénérer le token ? L’ancienne URL cessera immédiatement de fonctionner.')) return;
+    const confirmed = await askConfirm(
+      'Régénérer le token secret',
+      'L’ancienne URL cessera immédiatement de fonctionner. Pensez à mettre à jour vos scripts.',
+      'Régénérer',
+    );
+    if (!confirmed) return;
+
     const response = await fetch(`/api/monitors/${monitorId}/ping-url/rotate`, { method: 'POST' });
     const body = await response.json().catch(() => null);
     if (!response.ok) {
@@ -415,7 +472,13 @@ const maxLatency = Math.max(1, ...chartPings.map((ping) => ping.latency_ms ?? 0)
   });
 
   document.querySelector('[data-delete]')?.addEventListener('click', async () => {
-    if (!window.confirm('Supprimer définitivement ce monitor et tout son historique ?')) return;
+    const confirmed = await askConfirm(
+      'Supprimer le monitor',
+      'Cette action est définitive : les pings, incidents et statistiques associés seront supprimés.',
+      'Supprimer',
+    );
+    if (!confirmed) return;
+
     const response = await fetch(`/api/monitors/${monitorId}`, { method: 'DELETE' });
     if (response.status === 204) {
       window.location.href = '/dashboard';

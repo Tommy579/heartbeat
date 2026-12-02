@@ -59,7 +59,7 @@ function fakeAdmin(state: FakeState): SupabaseClient {
     };
     builder.update = (patch: Record<string, unknown>) => {
       const updateBuilder: Record<string, unknown> = {};
-      updateBuilder.eq = (column: string, value: unknown) => {
+      updateBuilder.eq = (_column: string, value: unknown) => {
         state.updates.push({ table, patch, id: String(value) });
         return Promise.resolve({ data: null, error: null });
       };
@@ -67,7 +67,7 @@ function fakeAdmin(state: FakeState): SupabaseClient {
     };
     builder.delete = () => {
       const deleteBuilder: Record<string, unknown> = {};
-      deleteBuilder.eq = (column: string, value: unknown) => {
+      deleteBuilder.eq = (_column: string, value: unknown) => {
         state.deletedEvents.push(String(value));
         state.billingEvents.delete(String(value));
         return Promise.resolve({ data: null, error: null });

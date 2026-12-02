@@ -1,0 +1,75 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const env = Astro.locals.env;
+const contactEmail = env?.contactEmail ?? 'contact@heartbeat.example';
+const siteUrl = env?.siteUrl ?? 'http://localhost:4321';
+---
+
+<BaseLayout
+  title="Mentions légales et confidentialité | Heartbeat"
+  description="Mentions légales, politique de confidentialité RGPD, gestion des cookies et contact Heartbeat."
+>
+  <div class="container container-narrow page">
+    <div class="page-header">
+      <div>
+        <h1>Mentions légales et confidentialité</h1>
+        <p>Informations réglementaires, protection des données et politique de cookies.</p>
+      </div>
+    </div>
+
+    <div class="stack">
+      <section class="card">
+        <h2>Éditeur du service</h2>
+        <p>
+          Le service <strong>Heartbeat</strong> accessible à l'adresse <span class="mono">{siteUrl}</span> est
+          édité à titre professionnel pour la surveillance de tâches planifiées et d'endpoints HTTP.
+        </p>
+        <dl class="kv" style="margin-top:.8rem">
+          <dt>Contact</dt>
+          <dd><a class="text-link" href={`mailto:${contactEmail}`}>{contactEmail}</a></dd>
+          <dt>Version</dt>
+          <dd class="mono">v{env?.version ?? '1.0.0'}</dd>
+        </dl>
+      </section>
+
+      <section class="card">
+        <h2>Données personnelles (RGPD)</h2>
+        <p>
+          Heartbeat collecte uniquement les données nécessaires au fonctionnement du service : adresse e-mail de
+          connexion, configuration des monitors (noms, intervalles, URLs cibles), journaux de pings et incidents,
+          ainsi que les identifiants de facturation Stripe pour les comptes Pro.
+        </p>
+        <p>
+          <strong>Conservation :</strong> les événements de ping sont conservés 30 jours sur le plan Free et 90 jours
+          sur le plan Pro. Les incidents résolus sont purgés après 180 jours par défaut.
+        </p>
+        <p style="margin-bottom:0">
+          <strong>Vos droits :</strong> conformément au RGPD, vous pouvez demander l'accès, la rectification ou la
+          suppression de votre compte et de vos données en écrivant à{' '}
+          <a class="text-link" href={`mailto:${contactEmail}`}>{contactEmail}</a>.
+        </p>
+      </section>
+
+      <section class="card">
+        <h2>Sous-traitants techniques</h2>
+        <p style="margin-bottom:0">
+          L'authentification et la base de données reposent sur Supabase (PostgreSQL). Les paiements par carte sont
+          traités exclusivement par Stripe, sans stockage de coordonnées bancaires sur nos serveurs. Les alertes e-mail
+          peuvent transiter par Resend et les alertes instantanées par Telegram Bot API ou vos propres webhooks.
+        </p>
+      </section>
+
+      <section class="card">
+        <h2>Cookies et mesure d'audience</h2>
+        <p>
+          Heartbeat utilise uniquement des cookies techniques strictement nécessaires à l'authentification et au
+          maintien de votre session utilisateur. Aucun cookie publicitaire ni traceur tiers n'est déposé.
+        </p>
+        <p style="margin-bottom:0">
+          Votre choix sur le bandeau d'information est mémorisé localement dans votre navigateur (<span class="mono">localStorage</span>).
+        </p>
+      </section>
+    </div>
+  </div>
+</BaseLayout>

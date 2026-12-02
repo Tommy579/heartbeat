@@ -16,21 +16,6 @@ export function browserSupabase(): SupabaseClient {
   return cached;
 }
 
-export function siteUrl(): string {
-  return document.body.dataset.siteUrl ?? window.location.origin;
-}
-
 export function userId(): string | null {
   return document.body.dataset.userId ?? null;
-}
-
-export async function apiFetch(input: string, init: RequestInit = {}): Promise<Response> {
-  return fetch(input, {
-    ...init,
-    headers: {
-      ...(init.body ? { 'content-type': 'application/json' } : {}),
-      ...(init.headers ?? {}),
-    },
-    credentials: 'same-origin',
-  });
 }

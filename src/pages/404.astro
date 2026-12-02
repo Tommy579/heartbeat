@@ -1,0 +1,26 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+Astro.response.status = 404;
+const user = Astro.locals.user;
+---
+
+<BaseLayout
+  title="Page introuvable | Heartbeat"
+  description="La page demandée n'existe pas ou a été déplacée."
+  noindex={true}
+>
+  <div class="container auth-wrap">
+    <div class="auth-card" style="text-align:center">
+      <span class="badge badge-idle" style="margin-bottom:1rem">Erreur 404</span>
+      <h1>Page introuvable</h1>
+      <p>L'adresse demandée n'existe pas ou a été déplacée.</p>
+      <div class="row" style="justify-content:center;margin-top:1.4rem;flex-wrap:wrap">
+        <a class="btn btn-primary" href={user ? '/dashboard' : '/'}>
+          {user ? 'Retour au tableau de bord' : 'Retour à l’accueil'}
+        </a>
+        {user && <a class="btn" href="/">Accueil</a>}
+      </div>
+    </div>
+  </div>
+</BaseLayout>

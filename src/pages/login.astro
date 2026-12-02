@@ -6,9 +6,10 @@ if (Astro.locals.user) return Astro.redirect('/dashboard');
 const { env } = readEnv();
 const next = Astro.url.searchParams.get('next') ?? '/dashboard';
 const safeNext = next.startsWith('/') && !next.startsWith('//') ? next : '/dashboard';
+const hasCallbackError = Astro.url.searchParams.get('error') === 'callback';
 ---
 
-<BaseLayout title="Connexion — Heartbeat" description="Connectez-vous à votre tableau de bord Heartbeat.">
+<BaseLayout title="Connexion | Heartbeat" description="Connectez-vous à votre tableau de bord Heartbeat." noindex={true}>
   <div class="container auth-wrap">
     <div class="auth-card">
       <h1>Connexion</h1>
@@ -22,6 +23,14 @@ const safeNext = next.startsWith('/') && !next.startsWith('//') ? next : '/dashb
         )
       }
 
+      {
+        hasCallbackError && (
+          <div class="notice notice-danger" style="margin-bottom:1rem">
+            Le lien de validation ou de réinitialisation est invalide ou expiré.
+          </div>
+        )
+      }
+
       <form class="stack" data-auth-form data-mode="login" data-next={safeNext} novalidate>
         <div class="form-error" data-auth-error role="alert"></div>
         <div class="field">
@@ -29,7 +38,10 @@ const safeNext = next.startsWith('/') && !next.startsWith('//') ? next : '/dashb
           <input id="email" name="email" type="email" autocomplete="email" required placeholder="vous@exemple.com" />
         </div>
         <div class="field">
-          <label for="password">Mot de passe</label>
+          <div class="row-between">
+            <label for="password" style="margin:0">Mot de passe</label>
+            <a class="small text-link" href="/forgot-password">Mot de passe oublié ?</a>
+          </div>
           <input id="password" name="password" type="password" autocomplete="current-password" required minlength="8" />
         </div>
         <button class="btn btn-primary btn-block" type="submit" data-submit>Se connecter</button>

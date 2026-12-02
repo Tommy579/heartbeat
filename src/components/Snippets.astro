@@ -30,8 +30,8 @@ requests.get(
     timeout=10,
 ).raise_for_status()`}</code></pre>
 
-  <pre class="code-pane" data-pane="cron"><code>{`# crontab — heartbeat en fin de job
-${cron} /usr/bin/curl -fsS -m 10 "${pingUrl}" > /dev/null && your-job.sh`}</code></pre>
+  <pre class="code-pane" data-pane="cron"><code>{`# crontab : heartbeat en fin de job
+${cron} /path/to/your-job.sh && /usr/bin/curl -fsS -m 10 "${pingUrl}" > /dev/null`}</code></pre>
 
   {!compact && (
     <pre class="code-pane" data-pane="node"><code>{`await fetch("${pingUrl}", {

@@ -6,7 +6,7 @@ if (Astro.locals.user) return Astro.redirect('/dashboard');
 const { env } = readEnv();
 ---
 
-<BaseLayout title="Créer un compte — Heartbeat" description="Créez votre compte Heartbeat et surveillez vos crons en 2 minutes.">
+<BaseLayout title="Créer un compte | Heartbeat" description="Créez votre compte Heartbeat et surveillez vos crons en 2 minutes." noindex={true}>
   <div class="container auth-wrap">
     <div class="auth-card">
       <h1>Créer un compte</h1>

@@ -22,7 +22,6 @@ export class RateLimiter {
   private readonly buckets = new Map<string, Bucket>();
   private readonly windowMs: number;
   private readonly maxKeys: number;
-  private lastSweepMs = 0;
 
   constructor(windowMs = 60_000, maxKeys = 10_000) {
     this.windowMs = Math.max(1, windowMs);
@@ -83,7 +82,6 @@ export class RateLimiter {
         removed += 1;
       }
     }
-    this.lastSweepMs = nowMs;
   }
 
   /** Nombre de clés suivies (diagnostic / tests). */
@@ -93,7 +91,6 @@ export class RateLimiter {
 
   reset(): void {
     this.buckets.clear();
-    this.lastSweepMs = 0;
   }
 }
 
