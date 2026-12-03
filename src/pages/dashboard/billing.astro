@@ -19,7 +19,6 @@ const [profile, used, channels] = await Promise.all([
 const quota = quotaSnapshot(profile, used);
 const checkout = Astro.url.searchParams.get('checkout');
 const isCheckoutSuccess = checkout === 'success' || Astro.url.searchParams.get('success') === '1';
-const billingConfigured = Boolean((env.STRIPE_SECRET_KEY && env.STRIPE_PRICE_ID) || env.STRIPE_PAYMENT_LINK);
 const isPro = quota.plan === 'pro';
 
 const statusLabels: Record<string, string> = {
@@ -45,7 +44,7 @@ const usagePct = quota.max > 0 ? Math.min(100, Math.round((used / quota.max) * 1
   {
     isCheckoutSuccess && (
       <div class="notice notice-ok" style="margin-bottom:1.2rem">
-        Paiement accepté. L’activation du plan Pro peut prendre quelques secondes (webhook Stripe) ;
+        Paiement accepté. L’activation du plan Pro peut prendre quelques secondes (webhook Polar) ;
         rechargez cette page si nécessaire.
       </div>
     )
@@ -60,14 +59,14 @@ const usagePct = quota.max > 0 ? Math.min(100, Math.round((used / quota.max) * 1
   {
     checkout === 'error' && (
       <div class="notice notice-danger" style="margin-bottom:1.2rem">
-        Impossible de créer la session de paiement Stripe pour le moment. Réessayez dans quelques instants.
+        Impossible de créer la session de paiement Polar pour le moment. Réessayez dans quelques instants.
       </div>
     )
   }
   {
     checkout === 'unconfigured' && (
       <div class="notice notice-warn" style="margin-bottom:1.2rem">
-        La facturation Stripe n’est pas encore activée sur cet environnement.
+        La facturation Polar n’est pas encore activée sur cet environnement.
       </div>
     )
   }
@@ -110,31 +109,15 @@ const usagePct = quota.max > 0 ? Math.min(100, Math.round((used / quota.max) * 1
       {
         isPro ? (
           <div class="stack-sm">
-            {profile.stripe_customer_id ? (
-              <button class="btn btn-block" type="button" data-portal>
-                Gérer mon abonnement (Stripe)
-              </button>
-            ) : (
-              <p class="small" style="margin:0">
-                Plan Pro actif. Aucun identifiant client Stripe rattaché pour le portail libre-service.
-              </p>
-            )}
+            <button class="btn btn-block" type="button" data-portal>
+              Gérer mon abonnement (Polar)
+            </button>
             <span class="faint small">Modifiez votre moyen de paiement, téléchargez vos factures ou résiliez à tout moment.</span>
-          </div>
-        ) : billingConfigured ? (
-          <div class="stack-sm">
-            <a class="btn btn-primary btn-block" href="/api/billing/checkout" data-checkout>Passer au plan Pro (9 EUR/mois)</a>
-            <span class="faint small">50 monitors, intervalle 30 s, webhooks signés, rétention 90 j. Annulable à tout moment.</span>
           </div>
         ) : (
           <div class="stack-sm">
-            <div class="notice notice-warn" style="margin:0">
-              Le paiement en ligne Stripe n’est pas encore activé sur cette instance.
-            </div>
-            <a class="btn btn-block" href={`mailto:${env.contactEmail}?subject=Activation%20Heartbeat%20Pro`}>
-              Demander l’activation Pro par e-mail
-            </a>
-            <span class="faint small">50 monitors, intervalle 30 s, webhooks signés, rétention 90 j.</span>
+            <a class="btn btn-primary btn-block" href="/api/billing/checkout" data-checkout>Passer au plan Pro (9 EUR/mois)</a>
+            <span class="faint small">50 monitors, intervalle 30 s, webhooks signés, rétention 90 j. Annulable à tout moment.</span>
           </div>
         )
       }
@@ -276,7 +259,7 @@ const usagePct = quota.max > 0 ? Math.min(100, Math.round((used / quota.max) * 1
     const button = event.currentTarget as HTMLElement;
     errorBox?.classList.remove('visible');
     button.setAttribute('aria-disabled', 'true');
-    button.textContent = 'Redirection vers Stripe…';
+    button.textContent = 'Redirection vers Polar…';
     try {
       const response = await fetch('/api/billing/checkout', { method: 'POST' });
       const body = await response.json().catch(() => null);
@@ -292,7 +275,7 @@ const usagePct = quota.max > 0 ? Math.min(100, Math.round((used / quota.max) * 1
       window.location.href = body.url;
     } catch {
       if (errorBox) {
-        errorBox.textContent = 'Stripe est indisponible, réessayez.';
+        errorBox.textContent = 'Polar est indisponible, réessayez.';
         errorBox.classList.add('visible');
       }
       button.removeAttribute('aria-disabled');
@@ -304,7 +287,7 @@ const usagePct = quota.max > 0 ? Math.min(100, Math.round((used / quota.max) * 1
     const button = event.currentTarget as HTMLButtonElement;
     errorBox?.classList.remove('visible');
     button.disabled = true;
-    button.textContent = 'Ouverture du portail Stripe…';
+    button.textContent = 'Ouverture du portail Polar…';
     try {
       const response = await fetch('/api/billing/portal', { method: 'POST' });
       const body = await response.json().catch(() => null);
@@ -314,17 +297,17 @@ const usagePct = quota.max > 0 ? Math.min(100, Math.round((used / quota.max) * 1
           errorBox.classList.add('visible');
         }
         button.disabled = false;
-        button.textContent = 'Gérer mon abonnement (Stripe)';
+        button.textContent = 'Gérer mon abonnement (Polar)';
         return;
       }
       window.location.href = body.url;
     } catch {
       if (errorBox) {
-        errorBox.textContent = 'Portail Stripe indisponible, réessayez.';
+        errorBox.textContent = 'Portail Polar indisponible, réessayez.';
         errorBox.classList.add('visible');
       }
       button.disabled = false;
-      button.textContent = 'Gérer mon abonnement (Stripe)';
+      button.textContent = 'Gérer mon abonnement (Polar)';
     }
   });
 

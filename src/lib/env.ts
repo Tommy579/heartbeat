@@ -11,6 +11,11 @@ const envSchema = z.object({
   STRIPE_WEBHOOK_SECRET: z.string().min(10).optional(),
   STRIPE_PRICE_ID: z.string().min(3).optional(),
   STRIPE_PAYMENT_LINK: z.url().optional(),
+  POLAR_ACCESS_TOKEN: z.string().min(10).optional(),
+  POLAR_CHECKOUT_LINK: z.url().optional(),
+  POLAR_PRODUCT_ID: z.string().min(3).optional(),
+  POLAR_ORG_SLUG: z.string().min(1).optional(),
+  POLAR_WEBHOOK_SECRET: z.string().min(10).optional(),
   APP_VERSION: z.string().default('1.0.0'),
   NODE_ENV: z.string().default('development'),
 });
@@ -59,6 +64,11 @@ export function readEnv(source: Record<string, string | undefined> = process.env
       pick(source, 'STRIPE_PAYMENT_LINK') ??
       pick(source, 'PUBLIC_STRIPE_PAYMENT_LINK') ??
       pick(buildTime, 'PUBLIC_STRIPE_PAYMENT_LINK'),
+    POLAR_ACCESS_TOKEN: pick(source, 'POLAR_ACCESS_TOKEN'),
+    POLAR_CHECKOUT_LINK: pick(source, 'POLAR_CHECKOUT_LINK'),
+    POLAR_PRODUCT_ID: pick(source, 'POLAR_PRODUCT_ID'),
+    POLAR_ORG_SLUG: pick(source, 'POLAR_ORG_SLUG'),
+    POLAR_WEBHOOK_SECRET: pick(source, 'POLAR_WEBHOOK_SECRET'),
     APP_VERSION: pick(source, 'APP_VERSION'),
     NODE_ENV: pick(source, 'NODE_ENV'),
   };

@@ -1,6 +1,8 @@
-/** Webhooks Stripe : idempotence, mapping des événements, quotas (§2.9, §4). */
+/** Webhooks Polar & Stripe : idempotence, mapping des événements, quotas (§2.9, §4). */
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { ApiError } from '../../shared/errors';
+import type { SubscriptionStatus } from '../../shared/plan';
+import { normalizePolarStatus } from '../../shared/polar';
 import {
   normalizeSubscriptionStatus,
   stripeId,
@@ -9,6 +11,29 @@ import {
 } from '../../shared/stripe';
 import type { MonitorRow, ProfileRow } from '../../shared/types';
 import { dbErrorToApi } from './monitors';
+
+export interface PolarWebhookEvent {
+  type: string;
+  timestamp?: string;
+  data: Record<string, unknown>;
+}
+
+export function parsePolarEvent(rawBody: string): PolarWebhookEvent | null {
+  try {
+    const parsed = JSON.parse(rawBody) as unknown;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+    const obj = parsed as Record<string, unknown>;
+    if (typeof obj.type !== 'string' || obj.type.trim() === '') return null;
+    if (!obj.data || typeof obj.data !== 'object' || Array.isArray(obj.data)) return null;
+    return {
+      type: obj.type.trim(),
+      timestamp: typeof obj.timestamp === 'string' ? obj.timestamp : undefined,
+      data: obj.data as Record<string, unknown>,
+    };
+  } catch {
+    return null;
+  }
+}
 
 export interface BillingResult {
   handled: boolean;
@@ -334,4 +359,319 @@ export async function pauseExcessMonitors(admin: SupabaseClient, userId: string)
     .eq('user_id', userId);
   if (updateError) throw dbErrorToApi(updateError);
   return excess;
+}
+
+function nonEmptyString(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+function parsePolarTimestamp(value: unknown): string | null {
+  if (typeof value === 'string' && value.trim() !== '') {
+    const d = new Date(value);
+    if (!Number.isNaN(d.getTime())) return d.toISOString();
+  }
+  if (typeof value === 'number' && Number.isFinite(value) && value > 0) {
+    const ms = value > 1e12 ? value : value * 1000;
+    const d = new Date(ms);
+    if (!Number.isNaN(d.getTime())) return d.toISOString();
+  }
+  return null;
+}
+
+function mapPolarStatusToDb(status: unknown): SubscriptionStatus {
+  const normalized = normalizePolarStatus(status);
+  return normalized === 'incomplete' ? 'inactive' : normalized;
+}
+
+function extractPolarIdentifiers(
+  data: Record<string, unknown>,
+  kind: 'subscription' | 'order' | 'checkout',
+): {
+  userId: string | null;
+  customerId: string | null;
+  subscriptionId: string | null;
+  email: string | null;
+  periodEnd: string | null;
+} {
+  const customer = asRecord(data.customer);
+  const user = asRecord(data.user);
+  const metadata = asRecord(data.metadata);
+  const customerMetadata = asRecord(data.customer_metadata);
+  const customFieldData = asRecord(data.custom_field_data);
+  const subscription = asRecord(data.subscription);
+
+  const userId =
+    nonEmptyString(customer?.external_id) ??
+    nonEmptyString(data.external_customer_id) ??
+    nonEmptyString(metadata?.userId) ??
+    nonEmptyString(metadata?.user_id) ??
+    nonEmptyString(metadata?.reference_id) ??
+    nonEmptyString(customerMetadata?.userId) ??
+    nonEmptyString(customerMetadata?.user_id) ??
+    nonEmptyString(customerMetadata?.reference_id) ??
+    nonEmptyString(customFieldData?.reference_id) ??
+    nonEmptyString(data.reference_id);
+
+  const customerId = nonEmptyString(data.customer_id) ?? nonEmptyString(customer?.id);
+
+  const subscriptionId =
+    kind === 'subscription'
+      ? nonEmptyString(data.id)
+      : nonEmptyString(data.subscription_id) ?? nonEmptyString(subscription?.id);
+
+  const email =
+    nonEmptyString(customer?.email) ??
+    nonEmptyString(data.customer_email) ??
+    nonEmptyString(user?.email) ??
+    nonEmptyString(data.email);
+
+  const periodEnd =
+    parsePolarTimestamp(data.current_period_end) ??
+    parsePolarTimestamp(data.ends_at) ??
+    parsePolarTimestamp(subscription?.current_period_end);
+
+  return { userId, customerId, subscriptionId, email, periodEnd };
+}
+
+export async function processPolarEvent(
+  admin: SupabaseClient,
+  event: PolarWebhookEvent,
+  webhookId?: string,
+  _now: Date = new Date(),
+): Promise<BillingResult> {
+  const eventType = typeof event.type === 'string' ? event.type.trim() : '';
+  const data = asRecord(event.data);
+  if (!eventType || !data) {
+    throw new ApiError('VALIDATION_ERROR', 'Événement Polar invalide (type/data manquant).');
+  }
+
+  const rawId =
+    nonEmptyString(webhookId) ??
+    `${eventType}:${nonEmptyString(data.id) ?? 'unknown'}:${nonEmptyString(event.timestamp) ?? Date.now()}`;
+  const eventId = rawId.startsWith('polar:') ? rawId : `polar:${rawId}`;
+
+  // Idempotence : la clé primaire event_id absorbe les rejeux Polar.
+  const inserted = await admin
+    .from('billing_events')
+    .insert({ event_id: eventId, event_type: eventType, payload: event })
+    .select('event_id')
+    .single();
+
+  if (inserted.error) {
+    if (inserted.error.code === '23505') return { handled: true, reason: 'duplicate' };
+    throw dbErrorToApi(inserted.error);
+  }
+
+  let result: BillingResult;
+  try {
+    result = await dispatchPolar(admin, eventType, data);
+  } catch (error) {
+    await admin.from('billing_events').delete().eq('event_id', eventId);
+    throw error;
+  }
+
+  if (result.userId) {
+    await admin.from('billing_events').update({ user_id: result.userId }).eq('event_id', eventId);
+  }
+  return result;
+}
+
+async function dispatchPolar(
+  admin: SupabaseClient,
+  eventType: string,
+  data: Record<string, unknown>,
+): Promise<BillingResult> {
+  switch (eventType) {
+    case 'subscription.active':
+      return handlePolarSubscriptionActive(admin, data);
+    case 'subscription.created':
+    case 'subscription.updated':
+      return handlePolarSubscriptionUpsert(admin, data);
+    case 'subscription.canceled':
+    case 'subscription.revoked':
+      return handlePolarSubscriptionCanceled(admin, data);
+    case 'order.created':
+    case 'order.paid':
+      return handlePolarOrder(admin, data);
+    case 'checkout.updated':
+      return handlePolarCheckoutUpdated(admin, data);
+    default:
+      return { handled: false, reason: `unhandled_event:${eventType}` };
+  }
+}
+
+async function handlePolarSubscriptionActive(
+  admin: SupabaseClient,
+  data: Record<string, unknown>,
+): Promise<BillingResult> {
+  const { userId, customerId, subscriptionId, email, periodEnd } = extractPolarIdentifiers(
+    data,
+    'subscription',
+  );
+  const profile = await findProfile(admin, { userId, customerId, subscriptionId, email });
+  if (!profile) return { handled: false, reason: 'customer_inconnu' };
+
+  const { error } = await admin
+    .from('users_profiles')
+    .update({
+      plan: 'pro',
+      subscription_status: 'active',
+      ...(periodEnd ? { current_period_end: periodEnd } : {}),
+      ...(customerId ? { stripe_customer_id: customerId } : {}),
+      ...(subscriptionId ? { stripe_subscription_id: subscriptionId } : {}),
+      ...PRO_LIMITS,
+    })
+    .eq('id', profile.id);
+  if (error) throw dbErrorToApi(error);
+  return { handled: true, userId: profile.id };
+}
+
+async function handlePolarSubscriptionUpsert(
+  admin: SupabaseClient,
+  data: Record<string, unknown>,
+): Promise<BillingResult> {
+  const { userId, customerId, subscriptionId, email, periodEnd } = extractPolarIdentifiers(
+    data,
+    'subscription',
+  );
+  const profile = await findProfile(admin, { userId, customerId, subscriptionId, email });
+  if (!profile) return { handled: false, reason: 'customer_inconnu' };
+
+  const status = mapPolarStatusToDb(data.status);
+  const keepPro = status === 'active' || status === 'trialing' || status === 'past_due';
+  const limits = keepPro ? PRO_LIMITS : FREE_LIMITS;
+
+  const { error } = await admin
+    .from('users_profiles')
+    .update({
+      plan: keepPro ? 'pro' : 'free',
+      subscription_status: status,
+      ...(periodEnd ? { current_period_end: periodEnd } : {}),
+      ...(customerId ? { stripe_customer_id: customerId } : {}),
+      ...(subscriptionId ? { stripe_subscription_id: subscriptionId } : {}),
+      ...limits,
+    })
+    .eq('id', profile.id);
+  if (error) throw dbErrorToApi(error);
+
+  if (!keepPro) await pauseExcessMonitors(admin, profile.id);
+  return { handled: true, userId: profile.id };
+}
+
+async function handlePolarSubscriptionCanceled(
+  admin: SupabaseClient,
+  data: Record<string, unknown>,
+): Promise<BillingResult> {
+  const { userId, customerId, subscriptionId, email, periodEnd } = extractPolarIdentifiers(
+    data,
+    'subscription',
+  );
+  const profile = await findProfile(admin, { userId, customerId, subscriptionId, email });
+  if (!profile) return { handled: false, reason: 'customer_inconnu' };
+
+  const { error } = await admin
+    .from('users_profiles')
+    .update({
+      plan: 'free',
+      subscription_status: 'canceled',
+      ...(periodEnd ? { current_period_end: periodEnd } : {}),
+      ...(customerId ? { stripe_customer_id: customerId } : {}),
+      ...(subscriptionId ? { stripe_subscription_id: subscriptionId } : {}),
+      ...FREE_LIMITS,
+    })
+    .eq('id', profile.id);
+  if (error) throw dbErrorToApi(error);
+
+  await pauseExcessMonitors(admin, profile.id);
+  return { handled: true, userId: profile.id };
+}
+
+async function handlePolarOrder(
+  admin: SupabaseClient,
+  data: Record<string, unknown>,
+): Promise<BillingResult> {
+  const { userId, customerId, subscriptionId, email, periodEnd } = extractPolarIdentifiers(
+    data,
+    'order',
+  );
+  const profile = await findProfile(admin, { userId, customerId, subscriptionId, email });
+  if (!profile) return { handled: false, reason: 'customer_inconnu' };
+
+  const rawStatus = nonEmptyString(data.status)?.toLowerCase() ?? null;
+  const isUnpaid =
+    data.paid === false || (rawStatus !== null && rawStatus !== 'paid' && rawStatus !== 'succeeded');
+
+  if (isUnpaid) {
+    if (customerId || subscriptionId) {
+      const { error } = await admin
+        .from('users_profiles')
+        .update({
+          ...(customerId ? { stripe_customer_id: customerId } : {}),
+          ...(subscriptionId ? { stripe_subscription_id: subscriptionId } : {}),
+        })
+        .eq('id', profile.id);
+      if (error) throw dbErrorToApi(error);
+    }
+    return { handled: true, reason: `order_status:${rawStatus ?? 'unpaid'}`, userId: profile.id };
+  }
+
+  const { error } = await admin
+    .from('users_profiles')
+    .update({
+      plan: 'pro',
+      subscription_status: 'active',
+      ...(periodEnd ? { current_period_end: periodEnd } : {}),
+      ...(customerId ? { stripe_customer_id: customerId } : {}),
+      ...(subscriptionId ? { stripe_subscription_id: subscriptionId } : {}),
+      ...PRO_LIMITS,
+    })
+    .eq('id', profile.id);
+  if (error) throw dbErrorToApi(error);
+  return { handled: true, userId: profile.id };
+}
+
+async function handlePolarCheckoutUpdated(
+  admin: SupabaseClient,
+  data: Record<string, unknown>,
+): Promise<BillingResult> {
+  const { userId, customerId, subscriptionId, email } = extractPolarIdentifiers(data, 'checkout');
+  const status = nonEmptyString(data.status)?.toLowerCase() ?? 'unknown';
+  const profile = await findProfile(admin, { userId, customerId, subscriptionId, email });
+
+  if (status !== 'succeeded') {
+    if (profile && (customerId || subscriptionId)) {
+      const { error } = await admin
+        .from('users_profiles')
+        .update({
+          ...(customerId ? { stripe_customer_id: customerId } : {}),
+          ...(subscriptionId ? { stripe_subscription_id: subscriptionId } : {}),
+        })
+        .eq('id', profile.id);
+      if (error) throw dbErrorToApi(error);
+    }
+    return { handled: true, reason: `checkout_status:${status}`, userId: profile?.id ?? null };
+  }
+
+  if (!profile) return { handled: false, reason: 'customer_inconnu' };
+
+  const { error } = await admin
+    .from('users_profiles')
+    .update({
+      plan: 'pro',
+      subscription_status: 'active',
+      ...(customerId ? { stripe_customer_id: customerId } : {}),
+      ...(subscriptionId ? { stripe_subscription_id: subscriptionId } : {}),
+      ...PRO_LIMITS,
+    })
+    .eq('id', profile.id);
+  if (error) throw dbErrorToApi(error);
+  return { handled: true, userId: profile.id };
 }
