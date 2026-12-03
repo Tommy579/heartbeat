@@ -9,6 +9,9 @@ export default defineConfig({
   server: { host: true, port: Number(process.env.PORT ?? 4321) },
   security: {
     checkOrigin: true,
+    allowedDomains: [
+      { hostname: '**.up.railway.app', protocol: 'https' },
+    ],
   },
   vite: {
     build: {
