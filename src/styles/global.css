@@ -57,14 +57,6 @@
   }
 }
 
-:root:has(> head > meta[name="color-scheme"][content="dark"]) {
-  color-scheme: dark;
-}
-
-:root:has(> head > meta[name="color-scheme"][content="light"]) {
-  color-scheme: light;
-}
-
 @supports (color: light-dark(white, black)) {
   :root {
     --bg: light-dark(#f8fafc, #0b0f14);
@@ -252,63 +244,6 @@ kbd {
   border-bottom: 1px solid var(--border);
   background: var(--topbar-bg);
   backdrop-filter: blur(10px);
-}
-
-.theme-toggle {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
-  min-width: 34px;
-  height: 34px;
-  padding: 0 0.55rem;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--muted);
-  font: inherit;
-  font-size: 0.82rem;
-  cursor: pointer;
-  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
-}
-
-.theme-toggle:hover {
-  color: var(--text);
-  border-color: var(--border-strong);
-  background: var(--surface-2);
-}
-
-.theme-icon-light {
-  display: none;
-}
-
-.theme-icon-dark {
-  display: block;
-}
-
-@media (prefers-color-scheme: dark) {
-  .theme-icon-light {
-    display: block;
-  }
-  .theme-icon-dark {
-    display: none;
-  }
-}
-
-:root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-icon-light {
-  display: block;
-}
-
-:root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-icon-dark {
-  display: none;
-}
-
-:root:has(> head > meta[name="color-scheme"][content="light"]) .theme-icon-light {
-  display: none;
-}
-
-:root:has(> head > meta[name="color-scheme"][content="light"]) .theme-icon-dark {
-  display: block;
 }
 
 .topbar-inner {

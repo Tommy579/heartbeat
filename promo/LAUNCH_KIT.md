@@ -21,7 +21,7 @@ Les services `heartbeat-web` et `heartbeat-worker` sont tous deux **Online / `SU
    - `STRIPE_WEBHOOK_SECRET` -> créer un webhook Stripe pointant vers `https://heartbeat-web-production.up.railway.app/api/billing/webhook` (événements `checkout.session.completed`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.payment_failed`) et renseigner `whsec_...`.
 2. **Emails & domaine** :
    - `RESEND_API_KEY` -> configurer Resend pour activer les alertes email.
-   - Remplacer les placeholders `contact@votre-domaine.tld` (`PUBLIC_CONTACT_EMAIL`) et `Heartbeat <alerts@votre-domaine.tld>` (`NOTIFY_FROM_EMAIL`).
+   - Remplacer les placeholders `tom.cantarel@gmail.com` (`PUBLIC_CONTACT_EMAIL`) et `Heartbeat <alerts@votre-domaine.tld>` (`NOTIFY_FROM_EMAIL`).
    - Mettre à jour `PUBLIC_SITE_URL` dans `.env` local si besoin (déjà surchargé sur Railway).
 
 ---

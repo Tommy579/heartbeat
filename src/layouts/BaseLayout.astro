@@ -18,7 +18,7 @@ const {
 
 const env = Astro.locals.env;
 const siteUrl = env?.siteUrl ?? 'http://localhost:4321';
-const contactEmail = env?.contactEmail ?? 'contact@heartbeat-app.fr';
+const contactEmail = env?.contactEmail ?? 'tom.cantarel@gmail.com';
 const canonicalUrl = `${siteUrl}${Astro.url.pathname}`;
 const ogImageUrl = `${siteUrl}/og-image.png`;
 const pathname = Astro.url.pathname;
@@ -33,14 +33,6 @@ const pathname = Astro.url.pathname;
     <meta name="description" content={description} />
     {noindex && <meta name="robots" content="noindex, nofollow" />}
     <meta name="color-scheme" content="light dark" />
-    <script is:inline>
-      try {
-        var storedScheme = localStorage.getItem('color-scheme');
-        if (storedScheme === 'light' || storedScheme === 'dark') {
-          document.querySelector('meta[name="color-scheme"]').setAttribute('content', storedScheme);
-        }
-      } catch {}
-    </script>
     <meta name="theme-color" content="#F8FAFC" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0B0F14" media="(prefers-color-scheme: dark)" />
 
@@ -107,17 +99,6 @@ const pathname = Astro.url.pathname;
         </nav>
 
         <div class="topbar-actions">
-          <button class="theme-toggle" type="button" data-theme-toggle aria-label="Basculer le thème clair ou sombre" title="Changer de thème">
-            <svg class="theme-icon-light" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="4" />
-              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
-            </svg>
-            <svg class="theme-icon-dark" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
-            </svg>
-            <span class="sr-only theme-icon-light">Passer au thème clair</span>
-            <span class="sr-only theme-icon-dark">Passer au thème sombre</span>
-          </button>
           {
             user ? (
               <>
@@ -173,10 +154,6 @@ const pathname = Astro.url.pathname;
             }
           </nav>
           <div class="mobile-drawer-actions">
-            <button class="btn btn-block" type="button" data-theme-toggle>
-              <span class="theme-icon-light">Passer au thème clair</span>
-              <span class="theme-icon-dark">Passer au thème sombre</span>
-            </button>
             {
               user ? (
                 <>
@@ -265,46 +242,6 @@ const pathname = Astro.url.pathname;
       } catch {
         // localStorage indisponible
       }
-
-      const schemeMeta = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
-      const darkMedia = window.matchMedia('(prefers-color-scheme: dark)');
-
-      const systemScheme = () => (darkMedia.matches ? 'dark' : 'light');
-
-      const currentRenderedScheme = () => {
-        const content = schemeMeta?.getAttribute('content');
-        if (content === 'light' || content === 'dark') return content;
-        return systemScheme();
-      };
-
-      const applyScheme = (value: string | null) => {
-        if (!schemeMeta) return;
-        schemeMeta.setAttribute('content', value === 'light' || value === 'dark' ? value : 'light dark');
-      };
-
-      document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const target = currentRenderedScheme() === 'dark' ? 'light' : 'dark';
-          const sys = systemScheme();
-          try {
-            if (target === sys) {
-              window.localStorage.removeItem('color-scheme');
-              applyScheme(null);
-            } else {
-              window.localStorage.setItem('color-scheme', target);
-              applyScheme(target);
-            }
-          } catch {
-            applyScheme(target === sys ? null : target);
-          }
-        });
-      });
-
-      window.addEventListener('storage', (event) => {
-        if (event.key === 'color-scheme') {
-          applyScheme(event.newValue);
-        }
-      });
     </script>
   </body>
 </html>

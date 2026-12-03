@@ -86,7 +86,7 @@ export function readEnv(source: Record<string, string | undefined> = process.env
       supabaseAnonKey: data.PUBLIC_SUPABASE_ANON_KEY,
       serviceRoleKey: data.SUPABASE_SERVICE_ROLE_KEY,
       siteUrl: data.PUBLIC_SITE_URL.replace(/\/$/, ''),
-      contactEmail: data.PUBLIC_CONTACT_EMAIL ?? 'contact@heartbeat-app.fr',
+      contactEmail: data.PUBLIC_CONTACT_EMAIL ?? 'tom.cantarel@gmail.com',
       version: data.APP_VERSION,
     },
     error: null,
