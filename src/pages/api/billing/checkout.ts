@@ -1,20 +1,23 @@
 import type { APIContext, APIRoute } from 'astro';
 import { ApiError } from '../../../../shared/errors';
 import { requireUser, type SessionUser } from '../../../lib/auth';
-import { requireEnv, type ServerEnv } from '../../../lib/env';
+import { readEnv, type ServerEnv } from '../../../lib/env';
 import { json, runApi } from '../../../lib/http';
 import { getProfile } from '../../../lib/monitors';
 import { getAdminClient } from '../../../lib/supabase';
 
+export const prerender = false;
+
 function buildPaymentLinkUrl(baseUrl: string, user?: SessionUser | null): string {
-  const url = new URL(baseUrl);
+  const isAbsolute = /^https?:\/\//i.test(baseUrl);
+  const url = new URL(baseUrl, 'http://localhost:4321');
   if (user?.id) {
     url.searchParams.set('client_reference_id', user.id);
   }
   if (user?.email) {
     url.searchParams.set('prefilled_email', user.email);
   }
-  return url.toString();
+  return isAbsolute ? url.toString() : `${url.pathname}${url.search}`;
 }
 
 async function createCheckoutSession(
@@ -87,25 +90,22 @@ export const POST: APIRoute = async (context) =>
   });
 
 export const GET: APIRoute = async (context: APIContext) => {
-  const env = context.locals.env ?? requireEnv();
+  const env = context.locals.env ?? readEnv().env;
   const user = context.locals.user;
+  const fallbackLink = env?.STRIPE_PAYMENT_LINK || '/checkout/pro';
 
   if (!user) {
-    if (env.STRIPE_PAYMENT_LINK) {
-      return context.redirect(env.STRIPE_PAYMENT_LINK, 303);
+    return context.redirect(fallbackLink, 303);
+  }
+
+  if (env && ((env.STRIPE_SECRET_KEY && env.STRIPE_PRICE_ID) || env.STRIPE_PAYMENT_LINK)) {
+    try {
+      const session = await createCheckoutSession(env, user);
+      return context.redirect(session.url, 303);
+    } catch {
+      return context.redirect(buildPaymentLinkUrl(fallbackLink, user), 303);
     }
-    return context.redirect('/login?next=/api/billing/checkout', 303);
   }
 
-  const isConfigured = Boolean((env.STRIPE_SECRET_KEY && env.STRIPE_PRICE_ID) || env.STRIPE_PAYMENT_LINK);
-  if (!isConfigured) {
-    return context.redirect('/dashboard/billing?checkout=unconfigured', 303);
-  }
-
-  try {
-    const session = await createCheckoutSession(env, user);
-    return context.redirect(session.url, 303);
-  } catch {
-    return context.redirect('/dashboard/billing?checkout=error', 303);
-  }
+  return context.redirect(buildPaymentLinkUrl(fallbackLink, user), 303);
 };

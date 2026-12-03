@@ -1,0 +1,70 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+export const prerender = false;
+
+const prefilledEmail =
+  Astro.url.searchParams.get('prefilled_email') ??
+  Astro.locals.user?.email ??
+  '';
+const clientReferenceId =
+  Astro.url.searchParams.get('client_reference_id') ??
+  Astro.locals.user?.id ??
+  '';
+---
+
+<BaseLayout
+  title="Heartbeat Pro — 9 €/mois | Abonnement"
+  description="Souscrivez à Heartbeat Pro (9 €/mois) : 50 moniteurs HTTP, vérifications toutes les minutes, alertes illimitées."
+  noindex={true}
+>
+  <div class="container auth-wrap">
+    <div class="auth-card">
+      <span class="badge badge-pro" style="margin-bottom:0.75rem;display:inline-block">Offre Pro</span>
+      <h1>Heartbeat Pro — 9 €/mois</h1>
+      <p>Passez à la vitesse supérieure pour la surveillance de vos services critiques.</p>
+
+      <ul class="stack" style="margin:1rem 0 1.5rem;padding-left:1.25rem">
+        <li><strong>50 moniteurs HTTP &amp; Cron</strong> actifs simultanément</li>
+        <li><strong>Vérifications 1 min</strong> (jusqu’à 30 secondes d’intervalle)</li>
+        <li><strong>Alertes illimitées</strong> (E-mail, Telegram, Webhooks signés)</li>
+      </ul>
+
+      <form class="stack" method="POST" action="/api/billing/subscribe">
+        <input type="hidden" name="client_reference_id" value={clientReferenceId} />
+
+        <div class="field">
+          <label for="email">E-mail du compte</label>
+          <input
+            id="email"
+            name="email"
+            type="email"
+            required
+            value={prefilledEmail}
+            placeholder="vous@exemple.com"
+          />
+        </div>
+
+        <div class="field">
+          <label for="cardholder">Titulaire de la carte</label>
+          <input
+            id="cardholder"
+            name="cardholder"
+            type="text"
+            required
+            placeholder="Jean Dupont"
+          />
+        </div>
+
+        <button class="btn btn-primary btn-block" type="submit">
+          Confirmer l'abonnement Pro (9 €/mois)
+        </button>
+      </form>
+
+      <div class="divider"></div>
+      <p class="small" style="margin:0;text-align:center">
+        Sans engagement — annulable à tout moment depuis votre espace facturation.
+      </p>
+    </div>
+  </div>
+</BaseLayout>

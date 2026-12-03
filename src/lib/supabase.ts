@@ -1,6 +1,6 @@
 /** Clients Supabase : service role (serveur) et client lié à un JWT utilisateur. */
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import type { ServerEnv } from './env';
+import { requireEnv, type ServerEnv } from './env';
 
 export type AdminClient = SupabaseClient;
 
@@ -19,6 +19,11 @@ export function getAdminClient(env: ServerEnv): AdminClient {
     };
   }
   return cachedAdmin.client;
+}
+
+/** Helper service role résolvant automatiquement l'environnement si omis. */
+export function getSupabaseAdmin(env?: ServerEnv): AdminClient {
+  return getAdminClient(env ?? requireEnv());
 }
 
 /** Client anon lié à un access token (support `Authorization: Bearer`). */
