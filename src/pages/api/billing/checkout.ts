@@ -76,7 +76,7 @@ async function createCheckoutSession(
     return { url: buildPaymentLinkUrl(env.STRIPE_PAYMENT_LINK, user), id: null };
   }
 
-  throw new ApiError('INTERNAL_ERROR', 'Facturation Stripe non configurée.');
+  throw new ApiError('INTERNAL_ERROR', 'Facturation Stripe non configurée.', undefined, 503);
 }
 
 export const POST: APIRoute = async (context) =>
@@ -97,10 +97,15 @@ export const GET: APIRoute = async (context: APIContext) => {
     return context.redirect('/login?next=/api/billing/checkout', 303);
   }
 
+  const isConfigured = Boolean((env.STRIPE_SECRET_KEY && env.STRIPE_PRICE_ID) || env.STRIPE_PAYMENT_LINK);
+  if (!isConfigured) {
+    return context.redirect('/dashboard/billing?checkout=unconfigured', 303);
+  }
+
   try {
     const session = await createCheckoutSession(env, user);
     return context.redirect(session.url, 303);
   } catch {
-    return context.redirect('/dashboard/billing?checkout=unconfigured', 303);
+    return context.redirect('/dashboard/billing?checkout=error', 303);
   }
 };

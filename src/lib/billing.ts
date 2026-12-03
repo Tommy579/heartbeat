@@ -87,7 +87,12 @@ async function dispatch(
 
 async function findProfile(
   admin: SupabaseClient,
-  criteria: { userId?: string | null; customerId?: string | null; subscriptionId?: string | null },
+  criteria: {
+    userId?: string | null;
+    customerId?: string | null;
+    subscriptionId?: string | null;
+    email?: string | null;
+  },
 ): Promise<ProfileRow | null> {
   if (criteria.userId) {
     const { data, error } = await admin
@@ -116,6 +121,18 @@ async function findProfile(
     if (error) throw dbErrorToApi(error);
     if (data) return data as ProfileRow;
   }
+  if (criteria.email) {
+    const normalizedEmail = criteria.email.trim().toLowerCase();
+    if (normalizedEmail) {
+      const { data, error } = await admin
+        .from('users_profiles')
+        .select('*')
+        .eq('email', normalizedEmail)
+        .maybeSingle();
+      if (error) throw dbErrorToApi(error);
+      if (data) return data as ProfileRow;
+    }
+  }
   return null;
 }
 
@@ -125,6 +142,7 @@ async function handleCheckoutCompleted(
   _now: Date,
 ): Promise<BillingResult> {
   const metadata = (session.metadata ?? {}) as Record<string, unknown>;
+  const customerDetails = (session.customer_details ?? {}) as Record<string, unknown>;
   const userId = typeof session.client_reference_id === 'string'
     ? session.client_reference_id
     : typeof metadata.user_id === 'string'
@@ -132,6 +150,11 @@ async function handleCheckoutCompleted(
       : null;
   const customerId = stripeId(session.customer);
   const subscriptionId = stripeId(session.subscription);
+  const customerEmail = typeof customerDetails.email === 'string'
+    ? customerDetails.email
+    : typeof session.customer_email === 'string'
+      ? session.customer_email
+      : null;
 
   // Une session de checkout peut être « completed » sans paiement encaissé
   // (moyens de paiement différés : SEPA, virement…). Accorder Pro dans ce cas
@@ -139,7 +162,7 @@ async function handleCheckoutCompleted(
   // `customer.subscription.updated` pour l'activation.
   const paymentStatus = typeof session.payment_status === 'string' ? session.payment_status : null;
   if (paymentStatus !== null && paymentStatus !== 'paid' && paymentStatus !== 'no_payment_required') {
-    const profile = await findProfile(admin, { userId, customerId });
+    const profile = await findProfile(admin, { userId, customerId, email: customerEmail });
     if (!profile) return { handled: false, reason: 'customer_inconnu' };
     // On lie tout de même les identifiants Stripe pour que les événements
     // suivants retrouvent le profil, sans toucher au plan.
@@ -154,7 +177,7 @@ async function handleCheckoutCompleted(
     return { handled: true, reason: `payment_status:${paymentStatus}`, userId: profile.id };
   }
 
-  const profile = await findProfile(admin, { userId, customerId });
+  const profile = await findProfile(admin, { userId, customerId, email: customerEmail });
   if (!profile) return { handled: false, reason: 'customer_inconnu' };
 
   const { error } = await admin

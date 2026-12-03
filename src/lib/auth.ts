@@ -5,6 +5,8 @@ import { ApiError } from '../../shared/errors';
 import { readEnv, type ServerEnv } from './env';
 import { createTokenClient } from './supabase';
 
+export type SessionUser = User;
+
 export interface Authenticated {
   user: User;
   env: ServerEnv;

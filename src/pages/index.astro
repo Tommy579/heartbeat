@@ -3,9 +3,10 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 
 const user = Astro.locals.user;
 const env = Astro.locals.env;
-const demoUrl = `${env?.siteUrl ?? 'https://heartbeat.example.com'}/api/ping/tk_3f9a8c2e1d4b6a7f0c5e9d8b2a1f3c4e`;
-const proCheckoutHref =
-  env?.STRIPE_PAYMENT_LINK ?? (user ? '/api/billing/checkout' : '/signup?next=/api/billing/checkout');
+const demoUrl = `${env?.siteUrl ?? 'https://heartbeat-web-production.up.railway.app'}/api/ping/tk_3f9a8c2e1d4b6a7f0c5e9d8b2a1f3c4e`;
+const proCheckoutHref = user
+  ? '/api/billing/checkout'
+  : (env?.STRIPE_PAYMENT_LINK ?? '/signup?next=/api/billing/checkout');
 ---
 
 <BaseLayout>

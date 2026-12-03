@@ -197,6 +197,30 @@ describe('webhook Stripe — checkout.session.completed', () => {
     });
     expect(profileUpdate(state)).toMatchObject({ plan: 'pro', subscription_status: 'active' });
   });
+
+  it('retrouve le profil par e-mail si client_reference_id est absent (Stripe Payment Link)', async () => {
+    const state = newState();
+    const admin = fakeAdmin(state);
+    const result = await processStripeEvent(admin, {
+      id: 'evt_5b',
+      type: 'checkout.session.completed',
+      data: {
+        object: {
+          customer: 'cus_link_1',
+          subscription: 'sub_link_1',
+          payment_status: 'paid',
+          customer_details: { email: 'A@B.TEST' },
+        },
+      },
+    });
+    expect(result).toMatchObject({ handled: true, userId: 'user-1' });
+    expect(profileUpdate(state)).toMatchObject({
+      plan: 'pro',
+      subscription_status: 'active',
+      stripe_customer_id: 'cus_link_1',
+      stripe_subscription_id: 'sub_link_1',
+    });
+  });
 });
 
 describe('webhook Stripe — préservation de current_period_end', () => {

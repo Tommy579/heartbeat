@@ -49,7 +49,7 @@ const hasCallbackError = Astro.url.searchParams.get('error') === 'callback';
 
       <div class="divider"></div>
       <p class="small" style="margin:0">
-        Pas encore de compte ? <a class="text-link" href="/signup">Créer un compte gratuit</a>
+        Pas encore de compte ? <a class="text-link" href={safeNext !== '/dashboard' ? `/signup?next=${encodeURIComponent(safeNext)}` : '/signup'}>Créer un compte gratuit</a>
       </p>
     </div>
   </div>

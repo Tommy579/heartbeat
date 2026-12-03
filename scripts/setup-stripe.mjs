@@ -205,7 +205,7 @@ async function main() {
     'line_items[0][quantity]': 1,
     allow_promotion_codes: 'true',
     'after_completion[type]': 'redirect',
-    'after_completion[redirect][url]': `${siteUrl}/dashboard/billing?success=1`,
+    'after_completion[redirect][url]': `${siteUrl}/dashboard/billing?checkout=success`,
   });
   console.log(`    -> Payment Link : ${paymentLink.url}`);
 
@@ -263,17 +263,12 @@ async function main() {
     throw new Error(`Service "heartbeat-web" introuvable sur Railway (services: ${Object.keys(services).join(', ')})`);
   }
 
-  const fullEnv = parseEnvFile(ENV_PATH);
   const webVars = {
-    ...fullEnv,
-    NODE_ENV: 'production',
-    HOST: '0.0.0.0',
-    PORT: '4321',
+    ...stripeEnvUpdates,
     PUBLIC_SITE_URL: siteUrl,
   };
   const workerVars = {
-    ...fullEnv,
-    NODE_ENV: 'production',
+    ...stripeEnvUpdates,
     PUBLIC_SITE_URL: siteUrl,
   };
 
