@@ -1,17 +1,27 @@
-import type { APIRoute } from 'astro';
+import type { APIContext, APIRoute } from 'astro';
 import { ApiError } from '../../../../shared/errors';
-import { requireUser } from '../../../lib/auth';
+import { requireUser, type SessionUser } from '../../../lib/auth';
+import { requireEnv, type ServerEnv } from '../../../lib/env';
 import { json, runApi } from '../../../lib/http';
 import { getProfile } from '../../../lib/monitors';
 import { getAdminClient } from '../../../lib/supabase';
 
-export const POST: APIRoute = async (context) =>
-  runApi(async () => {
-    const { user, env } = await requireUser(context);
-    if (!env.STRIPE_SECRET_KEY || !env.STRIPE_PRICE_ID) {
-      throw new ApiError('INTERNAL_ERROR', 'Facturation Stripe non configurée.');
-    }
+function buildPaymentLinkUrl(baseUrl: string, user?: SessionUser | null): string {
+  const url = new URL(baseUrl);
+  if (user?.id) {
+    url.searchParams.set('client_reference_id', user.id);
+  }
+  if (user?.email) {
+    url.searchParams.set('prefilled_email', user.email);
+  }
+  return url.toString();
+}
 
+async function createCheckoutSession(
+  env: ServerEnv,
+  user: SessionUser,
+): Promise<{ url: string; id: string | null }> {
+  if (env.STRIPE_SECRET_KEY && env.STRIPE_PRICE_ID) {
     const admin = getAdminClient(env);
     const profile = await getProfile(admin, user.id);
 
@@ -59,5 +69,38 @@ export const POST: APIRoute = async (context) =>
       throw new ApiError('INTERNAL_ERROR', body?.error?.message ?? 'Stripe a refusé la session.');
     }
 
-    return json({ url: body.url, id: body.id ?? null });
+    return { url: body.url, id: body.id ?? null };
+  }
+
+  if (env.STRIPE_PAYMENT_LINK) {
+    return { url: buildPaymentLinkUrl(env.STRIPE_PAYMENT_LINK, user), id: null };
+  }
+
+  throw new ApiError('INTERNAL_ERROR', 'Facturation Stripe non configurée.');
+}
+
+export const POST: APIRoute = async (context) =>
+  runApi(async () => {
+    const { user, env } = await requireUser(context);
+    const session = await createCheckoutSession(env, user);
+    return json(session);
   });
+
+export const GET: APIRoute = async (context: APIContext) => {
+  const env = context.locals.env ?? requireEnv();
+  const user = context.locals.user;
+
+  if (!user) {
+    if (env.STRIPE_PAYMENT_LINK) {
+      return context.redirect(env.STRIPE_PAYMENT_LINK, 303);
+    }
+    return context.redirect('/login?next=/api/billing/checkout', 303);
+  }
+
+  try {
+    const session = await createCheckoutSession(env, user);
+    return context.redirect(session.url, 303);
+  } catch {
+    return context.redirect('/dashboard/billing?checkout=unconfigured', 303);
+  }
+};

@@ -56,6 +56,13 @@ const usagePct = quota.max > 0 ? Math.min(100, Math.round((used / quota.max) * 1
     )
   }
   {
+    checkout === 'unconfigured' && (
+      <div class="notice notice-warn" style="margin-bottom:1.2rem">
+        La facturation Stripe n’est pas encore activée sur cet environnement.
+      </div>
+    )
+  }
+  {
     profile.subscription_status === 'past_due' && (
       <div class="notice notice-warn" style="margin-bottom:1.2rem">
         Le dernier paiement a échoué. L’accès Pro est maintenu jusqu’au{' '}
@@ -107,7 +114,7 @@ const usagePct = quota.max > 0 ? Math.min(100, Math.round((used / quota.max) * 1
           </div>
         ) : (
           <div class="stack-sm">
-            <button class="btn btn-primary btn-block" type="button" data-checkout>Passer au plan Pro (9 EUR/mois)</button>
+            <a class="btn btn-primary btn-block" href="/api/billing/checkout" data-checkout>Passer au plan Pro (9 EUR/mois)</a>
             <span class="faint small">50 monitors, intervalle 30 s, webhooks signés, rétention 90 j. Annulable à tout moment.</span>
           </div>
         )
@@ -246,9 +253,10 @@ const usagePct = quota.max > 0 ? Math.min(100, Math.round((used / quota.max) * 1
 <script>
   const errorBox = document.querySelector<HTMLElement>('[data-billing-error]');
   document.querySelector('[data-checkout]')?.addEventListener('click', async (event) => {
-    const button = event.currentTarget as HTMLButtonElement;
+    event.preventDefault();
+    const button = event.currentTarget as HTMLElement;
     errorBox?.classList.remove('visible');
-    button.disabled = true;
+    button.setAttribute('aria-disabled', 'true');
     button.textContent = 'Redirection vers Stripe…';
     try {
       const response = await fetch('/api/billing/checkout', { method: 'POST' });
@@ -258,7 +266,7 @@ const usagePct = quota.max > 0 ? Math.min(100, Math.round((used / quota.max) * 1
           errorBox.textContent = body?.error?.message ?? `Erreur ${response.status}`;
           errorBox.classList.add('visible');
         }
-        button.disabled = false;
+        button.removeAttribute('aria-disabled');
         button.textContent = 'Passer au plan Pro (9 EUR/mois)';
         return;
       }
@@ -268,7 +276,7 @@ const usagePct = quota.max > 0 ? Math.min(100, Math.round((used / quota.max) * 1
         errorBox.textContent = 'Stripe est indisponible, réessayez.';
         errorBox.classList.add('visible');
       }
-      button.disabled = false;
+      button.removeAttribute('aria-disabled');
       button.textContent = 'Passer au plan Pro (9 EUR/mois)';
     }
   });

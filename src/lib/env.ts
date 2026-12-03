@@ -10,6 +10,7 @@ const envSchema = z.object({
   STRIPE_SECRET_KEY: z.string().min(10).optional(),
   STRIPE_WEBHOOK_SECRET: z.string().min(10).optional(),
   STRIPE_PRICE_ID: z.string().min(3).optional(),
+  STRIPE_PAYMENT_LINK: z.url().optional(),
   APP_VERSION: z.string().default('1.0.0'),
   NODE_ENV: z.string().default('development'),
 });
@@ -54,6 +55,10 @@ export function readEnv(source: Record<string, string | undefined> = process.env
     STRIPE_SECRET_KEY: pick(source, 'STRIPE_SECRET_KEY'),
     STRIPE_WEBHOOK_SECRET: pick(source, 'STRIPE_WEBHOOK_SECRET'),
     STRIPE_PRICE_ID: pick(source, 'STRIPE_PRICE_ID'),
+    STRIPE_PAYMENT_LINK:
+      pick(source, 'STRIPE_PAYMENT_LINK') ??
+      pick(source, 'PUBLIC_STRIPE_PAYMENT_LINK') ??
+      pick(buildTime, 'PUBLIC_STRIPE_PAYMENT_LINK'),
     APP_VERSION: pick(source, 'APP_VERSION'),
     NODE_ENV: pick(source, 'NODE_ENV'),
   };

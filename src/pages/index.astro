@@ -4,6 +4,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 const user = Astro.locals.user;
 const env = Astro.locals.env;
 const demoUrl = `${env?.siteUrl ?? 'https://heartbeat.example.com'}/api/ping/tk_3f9a8c2e1d4b6a7f0c5e9d8b2a1f3c4e`;
+const proCheckoutHref =
+  env?.STRIPE_PAYMENT_LINK ?? (user ? '/api/billing/checkout' : '/signup?next=/api/billing/checkout');
 ---
 
 <BaseLayout>
@@ -145,7 +147,9 @@ const demoUrl = `${env?.siteUrl ?? 'https://heartbeat.example.com'}/api/ping/tk_
             <li class="off">Webhooks sortants</li>
             <li class="off">Intervalle 30 s</li>
           </ul>
-          <a class="btn btn-block" style="margin-top:auto" href="/signup">Créer un compte</a>
+          <a class="btn btn-block" style="margin-top:auto" href={user ? '/dashboard' : '/signup'}>
+            {user ? 'Ouvrir le tableau de bord' : 'Créer un compte'}
+          </a>
         </div>
 
         <div class="price-card featured">
@@ -162,7 +166,7 @@ const demoUrl = `${env?.siteUrl ?? 'https://heartbeat.example.com'}/api/ping/tk_
             <li>500 000 checks HTTP / mois</li>
             <li>Historique d'incidents 365 jours</li>
           </ul>
-          <a class="btn btn-primary btn-block" style="margin-top:auto" href="/signup">Passer Pro</a>
+          <a class="btn btn-primary btn-block" style="margin-top:auto" href={proCheckoutHref}>Passer Pro</a>
         </div>
       </div>
     </div>
