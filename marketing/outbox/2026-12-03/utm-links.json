@@ -1,0 +1,162 @@
+{
+  "generatedAt": "2026-12-03T18:20:33.095Z",
+  "dryRun": false,
+  "campaign": "launch_v1",
+  "target": "all",
+  "webPath": "/",
+  "channels": [
+    "producthunt",
+    "r_saas",
+    "r_selfhosted",
+    "showhn",
+    "outreach",
+    "github"
+  ],
+  "count": 12,
+  "links": [
+    {
+      "channel": "producthunt",
+      "channelLabel": "Product Hunt",
+      "target": "web",
+      "url": "https://heartbeat-web-production.up.railway.app/?utm_source=producthunt&utm_medium=launch&utm_campaign=launch_v1&utm_content=producthunt",
+      "utm": {
+        "utm_source": "producthunt",
+        "utm_medium": "launch",
+        "utm_campaign": "launch_v1",
+        "utm_content": "producthunt"
+      }
+    },
+    {
+      "channel": "producthunt",
+      "channelLabel": "Product Hunt",
+      "target": "polar",
+      "url": "https://buy.polar.sh/polar_cl_q0ROrdiRXtGVMy5D7YMltlLsXdny3pc0Kx5wO1U1MdA?utm_source=producthunt&utm_medium=launch&utm_campaign=launch_v1&utm_content=producthunt",
+      "utm": {
+        "utm_source": "producthunt",
+        "utm_medium": "launch",
+        "utm_campaign": "launch_v1",
+        "utm_content": "producthunt"
+      }
+    },
+    {
+      "channel": "r_saas",
+      "channelLabel": "Reddit r/SaaS",
+      "target": "web",
+      "url": "https://heartbeat-web-production.up.railway.app/?utm_source=reddit&utm_medium=social&utm_campaign=launch_v1&utm_content=r_saas",
+      "utm": {
+        "utm_source": "reddit",
+        "utm_medium": "social",
+        "utm_campaign": "launch_v1",
+        "utm_content": "r_saas"
+      }
+    },
+    {
+      "channel": "r_saas",
+      "channelLabel": "Reddit r/SaaS",
+      "target": "polar",
+      "url": "https://buy.polar.sh/polar_cl_q0ROrdiRXtGVMy5D7YMltlLsXdny3pc0Kx5wO1U1MdA?utm_source=reddit&utm_medium=social&utm_campaign=launch_v1&utm_content=r_saas",
+      "utm": {
+        "utm_source": "reddit",
+        "utm_medium": "social",
+        "utm_campaign": "launch_v1",
+        "utm_content": "r_saas"
+      }
+    },
+    {
+      "channel": "r_selfhosted",
+      "channelLabel": "Reddit r/selfhosted",
+      "target": "web",
+      "url": "https://heartbeat-web-production.up.railway.app/?utm_source=reddit&utm_medium=social&utm_campaign=launch_v1&utm_content=r_selfhosted",
+      "utm": {
+        "utm_source": "reddit",
+        "utm_medium": "social",
+        "utm_campaign": "launch_v1",
+        "utm_content": "r_selfhosted"
+      }
+    },
+    {
+      "channel": "r_selfhosted",
+      "channelLabel": "Reddit r/selfhosted",
+      "target": "polar",
+      "url": "https://buy.polar.sh/polar_cl_q0ROrdiRXtGVMy5D7YMltlLsXdny3pc0Kx5wO1U1MdA?utm_source=reddit&utm_medium=social&utm_campaign=launch_v1&utm_content=r_selfhosted",
+      "utm": {
+        "utm_source": "reddit",
+        "utm_medium": "social",
+        "utm_campaign": "launch_v1",
+        "utm_content": "r_selfhosted"
+      }
+    },
+    {
+      "channel": "showhn",
+      "channelLabel": "Show HN (Hacker News)",
+      "target": "web",
+      "url": "https://heartbeat-web-production.up.railway.app/?utm_source=hackernews&utm_medium=social&utm_campaign=launch_v1&utm_content=showhn",
+      "utm": {
+        "utm_source": "hackernews",
+        "utm_medium": "social",
+        "utm_campaign": "launch_v1",
+        "utm_content": "showhn"
+      }
+    },
+    {
+      "channel": "showhn",
+      "channelLabel": "Show HN (Hacker News)",
+      "target": "polar",
+      "url": "https://buy.polar.sh/polar_cl_q0ROrdiRXtGVMy5D7YMltlLsXdny3pc0Kx5wO1U1MdA?utm_source=hackernews&utm_medium=social&utm_campaign=launch_v1&utm_content=showhn",
+      "utm": {
+        "utm_source": "hackernews",
+        "utm_medium": "social",
+        "utm_campaign": "launch_v1",
+        "utm_content": "showhn"
+      }
+    },
+    {
+      "channel": "outreach",
+      "channelLabel": "Direct Outreach (X / Email / IH)",
+      "target": "web",
+      "url": "https://heartbeat-web-production.up.railway.app/?utm_source=outreach&utm_medium=direct&utm_campaign=launch_v1&utm_content=outreach",
+      "utm": {
+        "utm_source": "outreach",
+        "utm_medium": "direct",
+        "utm_campaign": "launch_v1",
+        "utm_content": "outreach"
+      }
+    },
+    {
+      "channel": "outreach",
+      "channelLabel": "Direct Outreach (X / Email / IH)",
+      "target": "polar",
+      "url": "https://buy.polar.sh/polar_cl_q0ROrdiRXtGVMy5D7YMltlLsXdny3pc0Kx5wO1U1MdA?utm_source=outreach&utm_medium=direct&utm_campaign=launch_v1&utm_content=outreach",
+      "utm": {
+        "utm_source": "outreach",
+        "utm_medium": "direct",
+        "utm_campaign": "launch_v1",
+        "utm_content": "outreach"
+      }
+    },
+    {
+      "channel": "github",
+      "channelLabel": "GitHub (README / Awesome Lists)",
+      "target": "web",
+      "url": "https://heartbeat-web-production.up.railway.app/?utm_source=github&utm_medium=referral&utm_campaign=launch_v1&utm_content=github",
+      "utm": {
+        "utm_source": "github",
+        "utm_medium": "referral",
+        "utm_campaign": "launch_v1",
+        "utm_content": "github"
+      }
+    },
+    {
+      "channel": "github",
+      "channelLabel": "GitHub (README / Awesome Lists)",
+      "target": "polar",
+      "url": "https://buy.polar.sh/polar_cl_q0ROrdiRXtGVMy5D7YMltlLsXdny3pc0Kx5wO1U1MdA?utm_source=github&utm_medium=referral&utm_campaign=launch_v1&utm_content=github",
+      "utm": {
+        "utm_source": "github",
+        "utm_medium": "referral",
+        "utm_campaign": "launch_v1",
+        "utm_content": "github"
+      }
+    }
+  ]
+}

@@ -32,7 +32,9 @@ Heartbeat couvre deux modes de surveillance complémentaires au sein d'une inter
 - **Gestion transactionnelle des incidents** : ouverture d'un seul incident `down` par panne, calcul automatique de la durée (`duration_sec`) par colonne SQL générée à la résolution et émission d'une notification `RECOVERY` au retour du service.
 - **File d'envoi persistante (outbox) avec retry et backoff** : stockage des alertes dans la table `notifications`, nouvelles tentatives espacées par un backoff exponentiel plafonné (de 30 s à 1 h avec jitter de 30 %, jusqu'à 5 essais) et récupération automatique des envois bloqués après un arrêt brutal.
 - **Canaux d'alerte multi-supports** : bot Telegram accessible sur tous les plans, webhooks HTTP sortants signés en HMAC-SHA256 sur le plan Pro et notifications e-mail optionnelles via Resend.
-- **Tableau de bord temps réel et facturation Stripe** : interface SSR alimentée par Supabase Auth et Supabase Realtime (`monitors`, `ping_events`, `incidents`), passage au plan Pro via Stripe Checkout et synchronisation idempotente par webhook signé.
+- **Tableau de bord temps réel et facturation Polar (9 EUR/mois)** : interface SSR alimentée par Supabase Auth et Supabase Realtime (`monitors`, `ping_events`, `incidents`), passage au plan Pro (9 EUR/mois) via [Polar Checkout](https://buy.polar.sh/polar_cl_q0ROrdiRXtGVMy5D7YMltlLsXdny3pc0Kx5wO1U1MdA), portail client et synchronisation idempotente par webhook signé (Standard Webhooks).
+
+> **Essai en ligne :** démarrez gratuitement sur [Heartbeat Cloud (Free — 0 EUR, sans carte bancaire)](https://heartbeat-web-production.up.railway.app/signup) ou passez au [plan Pro à 9 EUR/mois via Polar.sh](https://buy.polar.sh/polar_cl_q0ROrdiRXtGVMy5D7YMltlLsXdny3pc0Kx5wO1U1MdA).
 
 ---
 
@@ -43,7 +45,7 @@ Heartbeat couvre deux modes de surveillance complémentaires au sein d'une inter
 | Application web et API | Astro 7 en mode SSR (`@astrojs/node` standalone, port `4321`), TypeScript 5.9, validation Zod 4 |
 | Base de données et authentification | Supabase : PostgreSQL, Row Level Security (RLS), Supabase Auth (`@supabase/ssr`), Supabase Realtime |
 | Worker d'arrière-plan | Processus autonome Node.js (`>= 22.23.4`) en TypeScript, bundlé par `esbuild`, client SQL direct `pg` |
-| Facturation | Stripe Checkout et webhook `POST /api/billing/webhook` vérifié en HMAC-SHA256 |
+| Facturation | Polar.sh (Merchant of Record, Pro à 9 EUR/mois), portail client et webhook `POST /api/billing/webhook` vérifié en HMAC-SHA256 (Standard Webhooks) |
 | Tests automatisés | Vitest 5 (tests unitaires) et PGlite `@electric-sql/pglite` (tests d'intégration PostgreSQL sur les vraies migrations) |
 | Conteneurisation | `Dockerfile` multi-stage (`node:22-alpine`, cibles `web` et `worker`) et `docker-compose.yml` |
 
@@ -80,7 +82,7 @@ Clients externes (cron, scripts, bots)       Navigateur utilisateur
          Telegram Bot API · Webhook HTTP signé · Resend API
 ```
 
-L'application web Astro traite les requêtes synchrones : affichage du tableau de bord, opérations CRUD sur les monitors et les canaux, ingestion des pings publics via la fonction transactionnelle SQL `record_ping()` et réception des webhooks Stripe.
+L'application web Astro traite les requêtes synchrones : affichage du tableau de bord, opérations CRUD sur les monitors et les canaux, ingestion des pings publics via la fonction transactionnelle SQL `record_ping()` et réception des webhooks Polar.
 
 Le worker tourne en boucle toutes les 30 secondes (`WORKER_INTERVAL_MS=30000`) sans exposer de port réseau. Il interroge PostgreSQL via `DATABASE_URL` en verrouillant les lignes traitées avec `FOR UPDATE SKIP LOCKED`, ce qui évite toute condition de course avec un ping entrant simultané ou avec un second réplica du worker. À chaque cycle, il exécute dans l'ordre :
 
@@ -157,7 +159,7 @@ Un compte bénéficie effectivement des quotas Pro lorsque `users_profiles.plan 
 
 ### Prérequis
 
-L'exécution locale requiert **Node.js `>= 22.23.4`** et un projet **Supabase** opérationnel (fournissant l'URL API, les clés `anon` et `service_role`, ainsi que l'URI PostgreSQL directe en mode session sur le port 5432). Stripe, Telegram et Resend restent optionnels en développement.
+L'exécution locale requiert **Node.js `>= 22.23.4`** et un projet **Supabase** opérationnel (fournissant l'URL API, les clés `anon` et `service_role`, ainsi que l'URI PostgreSQL directe en mode session sur le port 5432). Polar, Telegram et Resend restent optionnels en développement.
 
 ```bash
 npm install
@@ -177,10 +179,12 @@ La configuration est lue exclusivement à l'exécution (`src/lib/env.ts` pour le
 | `PUBLIC_SUPABASE_URL` | Oui | Aucune | URL publique du projet Supabase |
 | `PUBLIC_SUPABASE_ANON_KEY` | Oui | Aucune | Clé publique `anon` Supabase (minimum 20 caractères) |
 | `SUPABASE_SERVICE_ROLE_KEY` | Oui | Aucune | Clé secrète `service_role` réservée au serveur (minimum 20 caractères) |
-| `PUBLIC_SITE_URL` | Non | `http://localhost:4321` | URL publique servant à construire les `ping_url` et les retours Stripe |
-| `STRIPE_SECRET_KEY` | Facturation | Aucune | Clé secrète API Stripe pour l'ouverture des sessions Checkout |
-| `STRIPE_WEBHOOK_SECRET` | Facturation | Aucune | Secret `whsec_...` de vérification de l'en-tête `Stripe-Signature` |
-| `STRIPE_PRICE_ID` | Facturation | Aucune | Identifiant Stripe du tarif récurrent du plan Pro |
+| `PUBLIC_SITE_URL` | Non | `http://localhost:4321` | URL publique servant à construire les `ping_url` et les retours Polar |
+| `POLAR_ACCESS_TOKEN` | Facturation | Aucune | Jeton API Polar.sh pour l'ouverture des sessions Checkout et du portail client |
+| `POLAR_PRODUCT_ID` | Facturation | Défaut projet | Identifiant produit Polar du plan Pro (9 EUR/mois) |
+| `POLAR_CHECKOUT_LINK` | Facturation | Défaut projet | Lien direct de checkout Polar (`https://buy.polar.sh/...`) |
+| `POLAR_ORG_SLUG` | Facturation | Aucune | Slug de l'organisation Polar (optionnel) |
+| `POLAR_WEBHOOK_SECRET` | Facturation | Aucune | Secret `whsec_...` de vérification Standard Webhooks (`webhook-signature`) |
 | `APP_VERSION` | Non | `1.0.0` | Version exposée par `GET /api/health` |
 | `NODE_ENV` | Non | `development` | Environnement d'exécution Node (`development` ou `production`) |
 | `PORT` | Non | `4321` | Port d'écoute du serveur Astro SSR |
@@ -284,8 +288,9 @@ Les routes privées exigent une session authentifiée via les cookies Supabase S
 | `GET` | `/api/channels` | Authentifié | Liste des canaux d'alerte configurés par l'utilisateur |
 | `POST` | `/api/channels` | Authentifié | Ajout d'un canal `telegram` (tous plans) ou `webhook` (réservé au plan Pro) |
 | `DELETE` | `/api/channels/:id` | Authentifié | Suppression d'un canal de notification appartenant à l'utilisateur |
-| `POST` | `/api/billing/checkout` | Authentifié | Création d'une session d'abonnement Stripe Checkout vers le plan Pro |
-| `POST` | `/api/billing/webhook` | Public signé | Réception idempotente des événements Stripe vérifiés via `Stripe-Signature` |
+| `POST` (et `GET`) | `/api/billing/checkout` | Authentifié / Public | Création d'une session ou redirection Polar Checkout vers le plan Pro (9 EUR/mois) |
+| `POST` | `/api/billing/portal` | Authentifié | Génération d'un lien vers le portail client Polar.sh |
+| `POST` | `/api/billing/webhook` | Public signé | Réception idempotente des événements Polar vérifiés via Standard Webhooks (`webhook-signature`) |
 
 Les principaux codes d'erreur applicatifs retournés sont `UNAUTHORIZED` (`401`), `FORBIDDEN` (`403`), `QUOTA_MONITORS_EXCEEDED` (`403`), `PLAN_REQUIRED` (`403`), `NOT_FOUND` (`404`), `PING_TOKEN_INVALID` (`404`), `SLUG_CONFLICT` (`409`), `MONITOR_PAUSED` (`409`), `PAYLOAD_TOO_LARGE` (`413`), `VALIDATION_ERROR` (`422`), `QUOTA_INTERVAL_TOO_LOW` (`422`), `RATE_LIMITED` (`429`) et `INTERNAL_ERROR` (`500`).
 
@@ -366,7 +371,7 @@ npm run test:integration
 npm run test:watch
 ```
 
-Les tests d'intégration démarrent une véritable instance PostgreSQL embarquée en WebAssembly via PGlite, créent les rôles `anon`, `authenticated` et `service_role` ainsi qu'un stub `auth.users` / `auth.uid()`, puis appliquent intégralement `001_initial_schema.sql` et `002_notifications_billing.sql`. Ils valident sans mock de base de données les seuils exacts de transition `PENDING -> UP -> LATE -> DOWN -> UP`, l'unicité d'incident sous accès concurrent, l'émission unique de la notification `RECOVERY`, l'application des quotas Free et Pro, la rétrogradation `past_due`, le retry de l'outbox, l'isolation RLS, la vérification des signatures Stripe et le blocage SSRF.
+Les tests d'intégration démarrent une véritable instance PostgreSQL embarquée en WebAssembly via PGlite, créent les rôles `anon`, `authenticated` et `service_role` ainsi qu'un stub `auth.users` / `auth.uid()`, puis appliquent intégralement `001_initial_schema.sql` et `002_notifications_billing.sql`. Ils valident sans mock de base de données les seuils exacts de transition `PENDING -> UP -> LATE -> DOWN -> UP`, l'unicité d'incident sous accès concurrent, l'émission unique de la notification `RECOVERY`, l'application des quotas Free et Pro, la rétrogradation `past_due`, le retry de l'outbox, l'isolation RLS, la vérification des signatures de webhooks de facturation (Polar) et le blocage SSRF.
 
 ---
 
@@ -376,7 +381,7 @@ Les tests d'intégration démarrent une véritable instance PostgreSQL embarqué
 - **Tokens de ping opaques** : chaque monitor `ping` reçoit un jeton généré aléatoirement sur 128 bits (`tk_` suivi de 32 caractères hexadécimaux). Ce jeton est communiqué uniquement au propriétaire authentifié et peut être révoqué à tout moment via `POST /api/monitors/:id/ping-url/rotate`. Un jeton inexistant, révoqué ou rattaché à un monitor supprimé produit systématiquement la même erreur `404 PING_TOKEN_INVALID` afin d'empêcher toute énumération.
 - **Anti-spam des alertes et limitation de débit** : l'index unique partiel `incidents_one_open_down_per_monitor` interdit matériellement l'ouverture simultanée de deux incidents `down` pour un même monitor, même en cas d'exécutions concurrentes. Les colonnes `incidents.notified_at` et `incidents.recovery_notified_at`, doublées de la contrainte `notifications_unique_per_target`, garantissent au maximum une alerte à la tombée et une alerte `RECOVERY` au rétablissement. Aucun message n'est envoyé pour les états `PENDING`, `LATE` ou `paused`. Un délai minimal par monitor (`NOTIFY_COOLDOWN_SEC`, 300 s par défaut) espace les envois rapprochés, et au-delà de 5 incidents ouverts en 24 heures (anti-flapping), les notifications de rétablissement sont regroupées en `digest`. Enfin, `/api/ping/:token` applique une limitation de débit en fenêtre glissante de 60 requêtes/minute en Free et 120 en Pro (en mémoire par processus ; prévoir un stockage partagé de type Redis en cas de déploiement multi-instances du serveur web).
 - **Protection anti-SSRF (`shared/ssrf.ts`)** : avant toute sonde HTTP et avant chaque livraison de webhook sortant, le worker valide l'URL cible ainsi que chacune des redirections éventuelles (limitées à 3). Seuls les schémas `http:` et `https:` sont acceptés. Les noms internes (`localhost`, `.local`, `.internal`, `metadata.google.internal`) sont bloqués et la résolution DNS rejette toute adresse IPv4 ou IPv6 privée, loopback, link-local (`169.254.0.0/16`, `fe80::/10`), CGNAT (`100.64.0.0/10`), unique locale (`fc00::/7`) ou multicast. Ce garde-fou reste actif par défaut et ne se désactive que pour de l'auto-hébergement sur réseau interne via `ALLOW_PRIVATE_TARGETS=true` ou `WEBHOOK_ALLOW_PRIVATE=true`.
-- **Intégrité des webhooks et en-têtes HTTP** : le webhook entrant Stripe vérifie la signature HMAC-SHA256 avec fenêtre de tolérance de 300 s et comparaison en temps constant (`timingSafeEqual`), puis assure l'idempotence via `billing_events.event_id`. Les webhooks sortants portant un secret partagé signent le corps JSON dans `X-Heartbeat-Signature: t=<timestamp>,v1=<hmac>`. Les réponses d'API appliquent `Cache-Control: no-store`, `X-Content-Type-Options: nosniff` et `Referrer-Policy: no-referrer`.
+- **Intégrité des webhooks et en-têtes HTTP** : le webhook entrant Polar vérifie la signature HMAC-SHA256 (Standard Webhooks : `webhook-id`, `webhook-timestamp`, `webhook-signature`) avec fenêtre de tolérance de 300 s et comparaison en temps constant (`timingSafeEqual`), puis assure l'idempotence via `billing_events.event_id`. Les webhooks sortants portant un secret partagé signent le corps JSON dans `X-Heartbeat-Signature: t=<timestamp>,v1=<hmac>`. Les réponses d'API appliquent `Cache-Control: no-store`, `X-Content-Type-Options: nosniff` et `Referrer-Policy: no-referrer`.
 
 ---
 

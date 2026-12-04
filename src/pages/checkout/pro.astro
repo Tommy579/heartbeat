@@ -1,4 +1,5 @@
 ---
+import BaseLayout from '../../layouts/BaseLayout.astro';
 import { buildPolarCheckoutLink, DEFAULT_POLAR_CHECKOUT_LINK } from '../../../shared/polar';
 
 export const prerender = false;
@@ -18,8 +19,28 @@ const userId =
   Astro.locals.user?.id ??
   null;
 
-return Astro.redirect(
-  buildPolarCheckoutLink({ email, userId }, { POLAR_CHECKOUT_LINK: checkoutLink }),
-  302,
+const redirectUrl = buildPolarCheckoutLink(
+  { email, userId },
+  { POLAR_CHECKOUT_LINK: checkoutLink },
 );
+
+if (redirectUrl) {
+  return Astro.redirect(redirectUrl, 302);
+}
 ---
+
+<BaseLayout
+  title="Passer à Heartbeat Pro (9 EUR/mois) | Heartbeat"
+  description="Redirection vers le paiement sécurisé Polar.sh pour activer Heartbeat Pro (9 EUR/mois, 50 monitors, intervalle 30 s et webhooks signés)."
+  noindex={true}
+>
+  <div class="container auth-wrap">
+    <div class="auth-card" style="text-align:center">
+      <h1>Redirection vers Polar.sh</h1>
+      <p>Abonnement Heartbeat Pro à 9 EUR/mois (50 monitors, cadence 30 s, webhooks HMAC).</p>
+      <a class="btn btn-primary" href={redirectUrl || DEFAULT_POLAR_CHECKOUT_LINK}>
+        Continuer vers le paiement Pro (9 EUR/mois)
+      </a>
+    </div>
+  </div>
+</BaseLayout>

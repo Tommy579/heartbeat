@@ -6,8 +6,8 @@
   - `heartbeat-web` : **Online (`SUCCESS`)** sur `https://heartbeat-web-production.up.railway.app`
   - `heartbeat-worker` : **Online (`SUCCESS`)** (sondes HTTP et alertes cron opérationnelles)
 - **Offre** :
-  - **Free (0 EUR / mois)** : monitoring cron (dead man's switch) + HTTP checks, rétention 30 jours, 60 pings/min/token.
-  - **Pro (9 EUR / mois)** : quotas étendus, rétention 90 jours, 120 pings/min/token.
+  - **Free (0 EUR / mois)** : monitoring cron (dead man's switch) + HTTP checks, 3 monitors, intervalle 5 min, rétention 30 jours, 60 pings/min/token — [Démarrer gratuitement](https://heartbeat-web-production.up.railway.app/signup).
+  - **Pro (9 EUR / mois via Polar.sh)** : 50 monitors, intervalle 30 s, webhooks signés HMAC, rétention 90 jours, 120 pings/min/token — [Passer Pro (9 EUR/mois)](https://buy.polar.sh/polar_cl_q0ROrdiRXtGVMy5D7YMltlLsXdny3pc0Kx5wO1U1MdA).
 
 ---
 
@@ -15,10 +15,10 @@
 
 Les services `heartbeat-web` et `heartbeat-worker` sont tous deux **Online / `SUCCESS`** sur Railway. Il ne reste que les clés externes suivantes à renseigner sur Railway :
 
-1. **Monétisation Stripe (Plan Pro 9 EUR/mois)** :
-   - `STRIPE_SECRET_KEY` -> renseigner une clé **live** `sk_live_...`.
-   - `STRIPE_PRICE_ID` -> créer le produit/prix récurrent `9 EUR/mois` dans Stripe et renseigner `price_...`.
-   - `STRIPE_WEBHOOK_SECRET` -> créer un webhook Stripe pointant vers `https://heartbeat-web-production.up.railway.app/api/billing/webhook` (événements `checkout.session.completed`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.payment_failed`) et renseigner `whsec_...`.
+1. **Monétisation Polar.sh (Plan Pro 9 EUR/mois — Merchant of Record)** :
+   - `POLAR_ACCESS_TOKEN` -> renseigner le token API Polar pour ouvrir des sessions Checkout et le portail client.
+   - `POLAR_PRODUCT_ID` / `POLAR_CHECKOUT_LINK` -> produit récurrent `9 EUR/mois` (`https://buy.polar.sh/polar_cl_q0ROrdiRXtGVMy5D7YMltlLsXdny3pc0Kx5wO1U1MdA`).
+   - `POLAR_WEBHOOK_SECRET` -> créer un webhook Polar pointant vers `https://heartbeat-web-production.up.railway.app/api/billing/webhook` (événements `subscription.created`, `subscription.updated`, `subscription.active`, `subscription.canceled`, `subscription.revoked`) et renseigner `whsec_...`.
 2. **Emails & domaine** :
    - `RESEND_API_KEY` -> configurer Resend pour activer les alertes email.
    - Remplacer les placeholders `tom.cantarel@gmail.com` (`PUBLIC_CONTACT_EMAIL`) et `Heartbeat <alerts@votre-domaine.tld>` (`NOTIFY_FROM_EMAIL`).
@@ -127,5 +127,5 @@ Si le ping n'arrive pas dans la fenêtre prévue, vous êtes alerté instantané
 
 Utilisez le script `/home/tom/Documents/projets/heartbeat/promo/monitor_and_promo.sh` pour vérifier :
 - La disponibilité HTTP (`/` et `/api/health`) de `https://heartbeat-web-production.up.railway.app`
-- La configuration locale de monétisation (`STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_ID`, `RESEND_API_KEY`)
+- La configuration locale de monétisation (`POLAR_ACCESS_TOKEN`, `POLAR_WEBHOOK_SECRET`, `POLAR_PRODUCT_ID`, `POLAR_CHECKOUT_LINK`, `RESEND_API_KEY`)
 - Optionnellement `--notify` pour pousser un rapport synthétique sur Telegram.

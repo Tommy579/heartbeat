@@ -1,0 +1,98 @@
+{
+  "dryRun": false,
+  "utmSource": null,
+  "targets": {
+    "app": "https://heartbeat-web-production.up.railway.app",
+    "proCheckout": "https://buy.polar.sh/polar_cl_q0ROrdiRXtGVMy5D7YMltlLsXdny3pc0Kx5wO1U1MdA",
+    "proPrice": "9 EUR/mois"
+  },
+  "valid": true,
+  "channels": [
+    {
+      "channel": "x",
+      "valid": true,
+      "items": [
+        {
+          "label": "Tweet 1 (Hook + Landing)",
+          "length": 258,
+          "limit": 280,
+          "remaining": 22,
+          "valid": true,
+          "text": "Silent cron jobs break production before anyone notices. Heartbeat monitors your crons, workers & webhooks in 30s with instant alerts.\n\nTry it free: https://heartbeat-web-production.up.railway.app/?utm_source=x&utm_medium=social&utm_campaign=heartbeat_launch"
+        },
+        {
+          "label": "Tweet 2 (Pro Plan 9 EUR/mois)",
+          "length": 212,
+          "limit": 280,
+          "remaining": 68,
+          "valid": true,
+          "text": "Need unlimited monitors, faster intervals & team alerts? Heartbeat Pro is just 9 EUR/mois—no enterprise bloat, setup in one curl.\n\nGo Pro: https://buy.polar.sh/polar_cl_q0ROrdiRXtGVMy5D7YMltlLsXdny3pc0Kx5wO1U1MdA"
+        }
+      ]
+    },
+    {
+      "channel": "linkedin",
+      "valid": true,
+      "items": [
+        {
+          "label": "LinkedIn Launch Post",
+          "length": 696,
+          "limit": 3000,
+          "remaining": 2304,
+          "valid": true,
+          "text": "Most outages do not start with a 500 error—they start with a silent cron job or background worker that stopped running hours ago.\n\nThat is why we built Heartbeat: dead-simple cron, worker, and scheduled task monitoring without heavy APM complexity.\n\n- One ping URL per job (works with curl, Node, Python, Docker, GitHub Actions)\n- Instant alerts when a heartbeat is missed or delayed\n- Clear incident status and outbox reliability\n\nStart monitoring for free: https://heartbeat-web-production.up.railway.app/?utm_source=linkedin&utm_medium=social&utm_campaign=heartbeat_launch\nUpgrade anytime to Heartbeat Pro (9 EUR/mois): https://buy.polar.sh/polar_cl_q0ROrdiRXtGVMy5D7YMltlLsXdny3pc0Kx5wO1U1MdA"
+        }
+      ]
+    },
+    {
+      "channel": "showhn",
+      "valid": true,
+      "items": [
+        {
+          "label": "Show HN Title",
+          "length": 77,
+          "limit": 80,
+          "remaining": 3,
+          "valid": true,
+          "text": "Show HN: Heartbeat – Lightweight cron & worker monitoring with instant alerts"
+        },
+        {
+          "label": "Show HN Body",
+          "length": 739,
+          "limit": 2000,
+          "remaining": 1261,
+          "valid": true,
+          "text": "Hey HN,\n\nWe built Heartbeat to catch silent failures in cron jobs, queue workers, and scheduled scripts without deploying a full observability stack.\n\nHow it works:\n1. Create a monitor and grab your unique ping endpoint.\n2. Append a single curl/fetch call at the end of your job.\n3. Get alerted immediately if a check-in is late or missing.\n\nLive app (free tier available): https://heartbeat-web-production.up.railway.app/?utm_source=hackernews&utm_medium=showhn&utm_campaign=heartbeat_launch\nPro plan (9 EUR/mois for expanded limits & priority notifications): https://buy.polar.sh/polar_cl_q0ROrdiRXtGVMy5D7YMltlLsXdny3pc0Kx5wO1U1MdA\n\nWould love your feedback on the UX, alert timing defaults, and edge cases around overlapping cron runs."
+        }
+      ]
+    },
+    {
+      "channel": "readme",
+      "valid": true,
+      "items": [
+        {
+          "label": "README.md Monitoring Section",
+          "length": 549,
+          "limit": 4000,
+          "remaining": 3451,
+          "valid": true,
+          "text": "## Cron & Worker Monitoring with Heartbeat\n\nEnsure your scheduled jobs and background workers never fail silently.\n\n```bash\n# Ping Heartbeat after a successful job run\ncurl -fsS -m 10 --retry 3 https://heartbeat-web-production.up.railway.app/api/ping/<MONITOR_TOKEN>\n```\n\n- **Dashboard & Free Tier**: [Heartbeat](https://heartbeat-web-production.up.railway.app/?utm_source=github&utm_medium=readme&utm_campaign=heartbeat_launch)\n- **Pro Plan (9 EUR/mois)**: [Upgrade to Pro](https://buy.polar.sh/polar_cl_q0ROrdiRXtGVMy5D7YMltlLsXdny3pc0Kx5wO1U1MdA)"
+        }
+      ]
+    },
+    {
+      "channel": "cli",
+      "valid": true,
+      "items": [
+        {
+          "label": "CLI Quickstart Snippet",
+          "length": 449,
+          "limit": 1000,
+          "remaining": 551,
+          "valid": true,
+          "text": "# 1. Create your monitor:\n#    https://heartbeat-web-production.up.railway.app/?utm_source=cli&utm_medium=terminal&utm_campaign=heartbeat_launch\n# 2. Add to crontab (runs every 5 min and pings Heartbeat on success):\n*/5 * * * * /usr/local/bin/backup.sh && curl -fsS -m 5 https://heartbeat-web-production.up.railway.app/api/ping/$HEARTBEAT_TOKEN >/dev/null\n# Pro (9 EUR/mois): https://buy.polar.sh/polar_cl_q0ROrdiRXtGVMy5D7YMltlLsXdny3pc0Kx5wO1U1MdA"
+        }
+      ]
+    }
+  ]
+}

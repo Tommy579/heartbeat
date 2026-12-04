@@ -19,10 +19,10 @@ get_env() {
   grep -E "^${key}=" "$ENV_FILE" 2>/dev/null | head -n1 | cut -d= -f2- | tr -d '"' | tr -d "'" || true
 }
 
-stripe_key=$(get_env "STRIPE_SECRET_KEY")
-stripe_wh=$(get_env "STRIPE_WEBHOOK_SECRET")
-stripe_price=$(get_env "STRIPE_PRICE_ID")
-stripe_link=$(get_env "STRIPE_PAYMENT_LINK")
+polar_token=$(get_env "POLAR_ACCESS_TOKEN")
+polar_wh=$(get_env "POLAR_WEBHOOK_SECRET")
+polar_product=$(get_env "POLAR_PRODUCT_ID")
+polar_link=$(get_env "POLAR_CHECKOUT_LINK")
 resend_key=$(get_env "RESEND_API_KEY")
 tg_token=$(get_env "TELEGRAM_BOT_TOKEN")
 tg_chat=$(get_env "TELEGRAM_CHAT_ID")
@@ -32,10 +32,10 @@ echo "URL: ${BASE_URL}"
 echo "GET /api/health           -> HTTP ${health_code} ${health_body}"
 echo "GET /                     -> HTTP ${home_code}"
 echo "GET /api/billing/checkout -> HTTP ${checkout_code}"
-echo "Stripe Secret             -> $([[ -n "$stripe_key" ]] && echo "CONFIGURED" || echo "MISSING")"
-echo "Stripe Webhook            -> $([[ -n "$stripe_wh" ]] && echo "CONFIGURED" || echo "MISSING")"
-echo "Stripe Price ID           -> $([[ -n "$stripe_price" ]] && echo "CONFIGURED" || echo "MISSING")"
-echo "Stripe Payment Link       -> $([[ -n "$stripe_link" ]] && echo "CONFIGURED" || echo "MISSING")"
+echo "Polar Access Token        -> $([[ -n "$polar_token" ]] && echo "CONFIGURED" || echo "MISSING")"
+echo "Polar Webhook Secret      -> $([[ -n "$polar_wh" ]] && echo "CONFIGURED" || echo "MISSING")"
+echo "Polar Product ID          -> $([[ -n "$polar_product" ]] && echo "CONFIGURED" || echo "MISSING")"
+echo "Polar Checkout Link       -> $([[ -n "$polar_link" ]] && echo "CONFIGURED" || echo "MISSING")"
 echo "Resend API Key            -> $([[ -n "$resend_key" ]] && echo "CONFIGURED" || echo "MISSING")"
 
 if [[ "$NOTIFY" -eq 1 && -n "$tg_token" && -n "$tg_chat" ]]; then
@@ -43,7 +43,7 @@ if [[ "$NOTIFY" -eq 1 && -n "$tg_token" && -n "$tg_chat" ]]; then
 - /api/health: HTTP ${health_code} ${health_body}
 - /: HTTP ${home_code}
 - /api/billing/checkout: HTTP ${checkout_code}
-- Stripe: key=$([[ -n "$stripe_key" ]] && echo OK || echo MISSING), webhook=$([[ -n "$stripe_wh" ]] && echo OK || echo MISSING), price=$([[ -n "$stripe_price" ]] && echo OK || echo MISSING), link=$([[ -n "$stripe_link" ]] && echo OK || echo MISSING)
+- Polar: token=$([[ -n "$polar_token" ]] && echo OK || echo MISSING), webhook=$([[ -n "$polar_wh" ]] && echo OK || echo MISSING), product=$([[ -n "$polar_product" ]] && echo OK || echo MISSING), link=$([[ -n "$polar_link" ]] && echo OK || echo MISSING)
 - Resend: $([[ -n "$resend_key" ]] && echo OK || echo MISSING)"
   curl -fsS -X POST "https://api.telegram.org/bot${tg_token}/sendMessage" \
     -d "chat_id=${tg_chat}" \

@@ -10,7 +10,10 @@ const proCheckoutHref = user
   : (env?.POLAR_CHECKOUT_LINK ?? DEFAULT_POLAR_CHECKOUT_LINK);
 ---
 
-<BaseLayout>
+<BaseLayout
+  title="Heartbeat : surveillance uptime HTTP et cron jobs (dead man's switch)"
+  description="Heartbeat surveille vos jobs cron et vos endpoints HTTP : ping entrant, checks HTTP, incidents uniques et alertes Telegram, webhook ou e-mail. Plan Free gratuit, Pro à 9 EUR/mois."
+>
   <section class="hero">
     <div class="container hero-grid">
       <div>

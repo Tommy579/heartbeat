@@ -38,7 +38,7 @@ const siteUrl = env?.siteUrl ?? 'http://localhost:4321';
         <p>
           Heartbeat collecte uniquement les données nécessaires au fonctionnement du service : adresse e-mail de
           connexion, configuration des monitors (noms, intervalles, URLs cibles), journaux de pings et incidents,
-          ainsi que les identifiants de facturation Stripe pour les comptes Pro.
+          ainsi que les identifiants de facturation Polar pour les comptes Pro (9 EUR/mois).
         </p>
         <p>
           <strong>Conservation :</strong> les événements de ping sont conservés 30 jours sur le plan Free et 90 jours
@@ -54,9 +54,10 @@ const siteUrl = env?.siteUrl ?? 'http://localhost:4321';
       <section class="card">
         <h2>Sous-traitants techniques</h2>
         <p style="margin-bottom:0">
-          L'authentification et la base de données reposent sur Supabase (PostgreSQL). Les paiements par carte sont
-          traités exclusivement par Stripe, sans stockage de coordonnées bancaires sur nos serveurs. Les alertes e-mail
-          peuvent transiter par Resend et les alertes instantanées par Telegram Bot API ou vos propres webhooks.
+          L'authentification et la base de données reposent sur Supabase (PostgreSQL). Les paiements et la facturation
+          (Merchant of Record) sont traités exclusivement par Polar (Polar.sh), sans stockage de coordonnées bancaires
+          sur nos serveurs. Les alertes e-mail peuvent transiter par Resend et les alertes instantanées par Telegram
+          Bot API ou vos propres webhooks.
         </p>
       </section>
 
