@@ -20,7 +20,7 @@ const env = Astro.locals.env;
 const siteUrl = env?.siteUrl ?? 'http://localhost:4321';
 const contactEmail = env?.contactEmail ?? 'tom.cantarel@gmail.com';
 const canonicalUrl = `${siteUrl}${Astro.url.pathname}`;
-const ogImageUrl = `${siteUrl}/og-image.png`;
+const ogImageUrl = `${siteUrl}/og-image.png?v=2`;
 const pathname = Astro.url.pathname;
 ---
 
