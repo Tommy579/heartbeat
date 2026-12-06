@@ -9,3 +9,6 @@ dist/
 coverage/
 .tmp/
 worker/dist/
+.secrets/
+marketing/accounts.local.json
+marketing/*.local.json

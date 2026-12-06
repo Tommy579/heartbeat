@@ -176,4 +176,70 @@ const proCheckoutHref = user
       </div>
     </div>
   </section>
+
+  <section class="section" id="faq">
+    <div class="container">
+      <div class="section-head">
+        <h2>Questions fréquentes</h2>
+        <p>Tout ce qu’il faut savoir sur le fonctionnement, la sécurité et les tarifs de Heartbeat.</p>
+      </div>
+      <div class="grid grid-2">
+        <div class="card">
+          <h3>Quelle différence entre ping entrant et check HTTP ?</h3>
+          <p class="small" style="margin:0">
+            Le <strong>ping entrant</strong> (dead man’s switch) attend un appel de votre cron, worker ou script sur
+            <span class="mono">/api/ping/:token</span> : s’il ne vient pas à l’heure, vous êtes alerté. Le
+            <strong>check HTTP</strong> interroge activement votre URL publique en <span class="mono">GET</span>,
+            <span class="mono">HEAD</span> ou <span class="mono">POST</span> et vérifie le code HTTP attendu.
+          </p>
+        </div>
+
+        <div class="card">
+          <h3>Comment évitez-vous les faux positifs et le spam d’alertes ?</h3>
+          <p class="small" style="margin:0">
+            Un monitor passe d’abord en <span class="mono">LATE</span> après <span class="mono">grace_sec</span> sans
+            alerter, puis <span class="mono">DOWN</span> après <span class="mono">max(60, grace_sec)</span> secondes
+            supplémentaires. Un seul incident ouvert est autorisé par panne, avec un cooldown de 300 s et un digest
+            anti-flapping au-delà de 5 incidents en 24 h.
+          </p>
+        </div>
+
+        <div class="card">
+          <h3>Quels canaux d’alerte sont disponibles ?</h3>
+          <p class="small" style="margin:0">
+            Les alertes <strong>e-mail</strong> (Resend) et <strong>Telegram</strong> sont incluses sur Free et Pro.
+            Le plan Pro débloque les <strong>webhooks HTTP sortants</strong> signés en HMAC-SHA256 via l’en-tête
+            <span class="mono">X-Heartbeat-Signature</span>.
+          </p>
+        </div>
+
+        <div class="card">
+          <h3>Comment fonctionne la facturation Pro à 9 EUR/mois ?</h3>
+          <p class="small" style="margin:0">
+            Le plan Free (3 monitors, intervalle 5 min) est gratuit sans carte bancaire. Le plan Pro (50 monitors,
+            30 s min, 500 000 checks/mois, webhooks HMAC) est géré par <strong>Polar.sh</strong> (Merchant of Record)
+            avec factures conformes et portail client pour résilier à tout moment.
+          </p>
+        </div>
+
+        <div class="card">
+          <h3>Comment sécurisez-vous les requêtes HTTP et webhooks ?</h3>
+          <p class="small" style="margin:0">
+            Les probes HTTP et webhooks sortants bloquent les IP privées, locales et métadonnées cloud (protection SSRF
+            avec épinglage DNS) et limitent les redirections. Les tokens de ping font 128 bits et sont révocables en
+            un clic.
+          </p>
+        </div>
+
+        <div class="card">
+          <h3>Puis-je auto-héberger Heartbeat avec Docker ?</h3>
+          <p class="small" style="margin:0">
+            Oui : le dépôt inclut un <span class="mono">Dockerfile</span> multi-stage et un
+            <span class="mono">docker-compose.yml</span> lançant le serveur Astro SSR et le worker Node autonome
+            connectés à votre base PostgreSQL / Supabase.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
 </BaseLayout>

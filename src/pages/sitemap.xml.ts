@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 
-const PUBLIC_ROUTES = ['/', '/login', '/signup', '/mentions-legales'];
+export const PUBLIC_ROUTES = ['/', '/terms', '/privacy', '/mentions-legales'];
 
 export const GET: APIRoute = async (context) => {
   const baseUrl = (context.locals.env?.siteUrl ?? context.url.origin).replace(/\/$/, '');

@@ -43,10 +43,15 @@ const pathname = Astro.url.pathname;
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalUrl} />
     <meta property="og:image" content={ogImageUrl} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Heartbeat — surveillance cron (dead man's switch) et uptime HTTP" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImageUrl} />
+    <meta name="twitter:image:alt" content="Heartbeat — surveillance cron (dead man's switch) et uptime HTTP" />
 
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon-32x32.png" sizes="32x32" type="image/png" />
@@ -195,7 +200,9 @@ const pathname = Astro.url.pathname;
       <div class="container footer-inner">
         <span>Heartbeat v{env?.version ?? '1.0.0'}</span>
         <div class="footer-links">
-          <a href="/mentions-legales">Mentions légales et confidentialité</a>
+          <a href="/terms">Terms of Service</a>
+          <a href="/privacy">Privacy Policy</a>
+          <a href="/mentions-legales">Mentions légales</a>
           <a href={`mailto:${contactEmail}`}>{contactEmail}</a>
         </div>
       </div>
@@ -204,7 +211,7 @@ const pathname = Astro.url.pathname;
     <aside class="cookie-banner" role="dialog" aria-label="Gestion des cookies" hidden data-cookie-banner>
       <p>
         Heartbeat utilise uniquement des cookies techniques nécessaires à la session. Aucun traceur publicitaire
-        n'est actif. <a class="text-link" href="/mentions-legales">En savoir plus</a>.
+        n'est actif. <a class="text-link" href="/privacy">En savoir plus</a>.
       </p>
       <div class="cookie-actions">
         <button class="btn btn-sm" type="button" data-cookie-choice="refused">Refuser</button>

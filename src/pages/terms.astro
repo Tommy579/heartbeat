@@ -1,0 +1,158 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const env = Astro.locals.env;
+const contactEmail = env?.contactEmail ?? 'tom.cantarel@gmail.com';
+const siteUrl = env?.siteUrl ?? 'http://localhost:4321';
+const updatedAt = '6 décembre 2026';
+---
+
+<BaseLayout
+  title="Terms of Service | Heartbeat"
+  description="Conditions générales d'utilisation de Heartbeat : service de monitoring cron et HTTP, plans Free et Pro, usage acceptable, disponibilité, responsabilité et résiliation."
+>
+  <div class="container container-narrow page">
+    <div class="page-header">
+      <div>
+        <h1>Terms of Service</h1>
+        <p>Conditions générales d'utilisation du service Heartbeat.</p>
+      </div>
+    </div>
+
+    <div class="stack">
+      <section class="card">
+        <h2>1. Objet du service</h2>
+        <p>
+          <strong>Heartbeat</strong> est un service de supervision disponible à l'adresse
+          <span class="mono">{siteUrl}</span>. Il permet de surveiller deux familles de cibles :
+        </p>
+        <ul>
+          <li>
+            <strong>Monitors cron (dead man's switch)</strong> : votre tâche planifiée, script ou worker appelle une URL
+            de ping unique (<span class="mono">/api/ping/:token</span>). Si le ping attendu n'arrive pas dans la fenêtre
+            configurée, une alerte est déclenchée.
+          </li>
+          <li>
+            <strong>Checks HTTP</strong> : Heartbeat interroge activement une URL publique que vous avez déclarée
+            (<span class="mono">GET</span>, <span class="mono">HEAD</span> ou <span class="mono">POST</span>) et vérifie
+            le code de réponse attendu ainsi que le délai de réponse.
+          </li>
+        </ul>
+        <p style="margin-bottom:0">
+          Les alertes sont envoyées par e-mail, par Telegram Bot API ou via les webhooks que vous configurez. Le service
+          est fourni « en l'état », sans garantie de résultat particulier.
+        </p>
+      </section>
+
+      <section class="card">
+        <h2>2. Comptes et accès</h2>
+        <p>
+          L'utilisation de Heartbeat nécessite la création d'un compte identifié par une adresse e-mail valide et un mot
+          de passe. Vous êtes seul responsable de la confidentialité de vos identifiants, des jetons de ping et des
+          secrets de webhook générés pour vos monitors.
+        </p>
+        <p style="margin-bottom:0">
+          Toute action effectuée depuis votre compte est réputée être de votre fait. En cas de compromission suspectée,
+          contactez immédiatement <a class="text-link" href={`mailto:${contactEmail}`}>{contactEmail}</a> afin que les
+          jetons concernés soient révoqués.
+        </p>
+      </section>
+
+      <section class="card">
+        <h2>3. Plans, quotas et facturation</h2>
+        <p>Deux plans sont proposés :</p>
+        <dl class="kv" style="margin-top:.8rem">
+          <dt>Free</dt>
+          <dd>0 EUR — 3 monitors, intervalle minimum 5 min, rétention des pings 30 jours.</dd>
+          <dt>Pro</dt>
+          <dd>
+            9 EUR / mois — 50 monitors, intervalle minimum 30 s, webhooks signés HMAC, rétention des pings 90 jours.
+          </dd>
+          <dt>Paiement</dt>
+          <dd>
+            Les abonnements Pro sont vendus et encaissés par <strong>Polar.sh</strong>, agissant en qualité de Merchant
+            of Record. Polar.sh est le vendeur officiel : sa propre politique de facturation, de taxes et de
+            remboursement s'applique à la transaction.
+          </dd>
+        </dl>
+        <p style="margin-top:.8rem;margin-bottom:0">
+          Aucune coordonnée bancaire n'est stockée sur nos serveurs. Le renouvellement est automatique à échéance ; vous
+          pouvez résilier à tout moment depuis la page de facturation du tableau de bord. La résiliation met fin au
+          renouvellement suivant et le compte repasse sur les limites du plan Free à la fin de la période déjà payée.
+        </p>
+      </section>
+
+      <section class="card">
+        <h2>4. Usage acceptable</h2>
+        <p>Vous vous engagez à ne pas utiliser Heartbeat pour :</p>
+        <ul>
+          <li>
+            attaquer, saturer, scanner ou perturber des cibles tierces (déni de service, brute force, scan de ports,
+            requêtes massives vers une infrastructure qui ne vous appartient pas) ;
+          </li>
+          <li>surveiller des URL dont vous n'avez pas la responsabilité ou l'autorisation explicite ;</li>
+          <li>contourner les quotas, automatiser la création de comptes ou revendre l'accès au service ;</li>
+          <li>envoyer du contenu illicite, diffamatoire ou des données personnelles de tiers sans base légale ;</li>
+          <li>toute activité contraire à la loi applicable ou aux conditions d'utilisation des services sous-jacents.</li>
+        </ul>
+        <p style="margin-bottom:0">
+          Les checks HTTP sont émis depuis notre infrastructure : vous êtes responsable des cibles que vous déclarez.
+          Tout compte manifestement utilisé à des fins abusives peut être suspendu sans préavis, et les journaux
+          techniques conservés pour documenter l'incident.
+        </p>
+      </section>
+
+      <section class="card">
+        <h2>5. Disponibilité et limitation de responsabilité</h2>
+        <p>
+          Heartbeat est un service de supervision : il ne remplace ni une astreinte humaine, ni une supervision
+          redondante sur une infrastructure distincte. Nous nous efforçons de maintenir le service disponible en
+          continu, mais aucun engagement de niveau de service (SLA) contractuel n'est garanti sur les plans Free et Pro
+          actuels.
+        </p>
+        <p style="margin-bottom:0">
+          Dans les limites permises par la loi, notre responsabilité ne saurait être engagée en cas d'alerte non reçue
+          ou retardée (panne réseau, indisponibilité d'un fournisseur tiers, filtre anti-spam côté destinataire,
+          configuration incorrecte de vos canaux), ni pour les dommages indirects, pertes d'exploitation ou pertes de
+          données qui en résulteraient. La responsabilité globale est en tout état de cause plafonnée au montant payé
+          par le client au cours des douze derniers mois.
+        </p>
+      </section>
+
+      <section class="card">
+        <h2>6. Résiliation et suppression</h2>
+        <p>
+          Vous pouvez supprimer votre compte à tout moment en écrivant à
+          <a class="text-link" href={`mailto:${contactEmail}`}>{contactEmail}</a>. La suppression entraîne l'arrêt des
+          monitors, la révocation des jetons de ping et la suppression des données associées selon les durées décrites
+          dans la <a class="text-link" href="/privacy">Privacy Policy</a>.
+        </p>
+        <p style="margin-bottom:0">
+          Nous pouvons suspendre ou résilier un compte en cas de violation des présentes conditions, de non-paiement
+          d'un abonnement Pro ou d'usage mettant en danger le service ou des tiers.
+        </p>
+      </section>
+
+      <section class="card">
+        <h2>7. Droit applicable et contact</h2>
+        <p>
+          Les présentes conditions sont régies par le droit français. En cas de litige, une solution amiable sera
+          recherchée en priorité avant toute action judiciaire ; à défaut, les tribunaux français sont compétents.
+        </p>
+        <p style="margin-bottom:0">
+          Pour toute question relative à ces conditions :
+          <a class="text-link" href={`mailto:${contactEmail}`}>{contactEmail}</a>.
+        </p>
+        <dl class="kv" style="margin-top:.8rem">
+          <dt>Dernière mise à jour</dt>
+          <dd class="mono">{updatedAt}</dd>
+          <dt>Documents liés</dt>
+          <dd>
+            <a class="text-link" href="/privacy">Privacy Policy</a> ·
+            <a class="text-link" href="/mentions-legales">Mentions légales</a>
+          </dd>
+        </dl>
+      </section>
+    </div>
+  </div>
+</BaseLayout>

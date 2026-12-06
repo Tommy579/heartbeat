@@ -1,0 +1,165 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const env = Astro.locals.env;
+const contactEmail = env?.contactEmail ?? 'tom.cantarel@gmail.com';
+const siteUrl = env?.siteUrl ?? 'http://localhost:4321';
+const updatedAt = '6 décembre 2026';
+---
+
+<BaseLayout
+  title="Privacy Policy | Heartbeat"
+  description="Politique de confidentialité de Heartbeat : données collectées, durées de conservation, sous-traitants (Supabase, Polar.sh, Resend, Telegram), droits RGPD et cookies."
+>
+  <div class="container container-narrow page">
+    <div class="page-header">
+      <div>
+        <h1>Privacy Policy</h1>
+        <p>Politique de confidentialité et traitement des données personnelles (RGPD).</p>
+      </div>
+    </div>
+
+    <div class="stack">
+      <section class="card">
+        <h2>1. Responsable du traitement</h2>
+        <p>
+          Le service <strong>Heartbeat</strong> (<span class="mono">{siteUrl}</span>) est édité à titre professionnel.
+          L'éditeur agit en qualité de responsable de traitement pour les données décrites ci-dessous.
+        </p>
+        <dl class="kv" style="margin-top:.8rem">
+          <dt>Contact données personnelles</dt>
+          <dd><a class="text-link" href={`mailto:${contactEmail}`}>{contactEmail}</a></dd>
+          <dt>Version du service</dt>
+          <dd class="mono">v{env?.version ?? '1.0.0'}</dd>
+        </dl>
+      </section>
+
+      <section class="card">
+        <h2>2. Données collectées</h2>
+        <p>Nous collectons uniquement les données nécessaires au fonctionnement du service :</p>
+        <ul>
+          <li>
+            <strong>Compte</strong> : adresse e-mail, identifiant utilisateur, mot de passe stocké sous forme de hash par
+            Supabase Auth, date de création et de dernière connexion.
+          </li>
+          <li>
+            <strong>Monitors</strong> : nom du monitor, type (cron ou HTTP), URL cible, méthode et code HTTP attendus,
+            intervalle, fenêtre de grâce, jeton de ping, canaux d'alerte associés.
+          </li>
+          <li>
+            <strong>Journaux de pings et d'incidents</strong> : horodatage des pings reçus, code et durée de réponse des
+            checks HTTP, transitions d'état (UP / LATE / DOWN), incidents et notifications envoyées.
+          </li>
+          <li>
+            <strong>Facturation</strong> : identifiants client, abonnement et commande fournis par Polar.sh. Aucune
+            coordonnée bancaire ne transite ni n'est stockée sur nos serveurs.
+          </li>
+          <li>
+            <strong>Canaux de notification</strong> : identifiant de chat Telegram ou URL de webhook que vous configurez
+            volontairement.
+          </li>
+        </ul>
+        <p style="margin-bottom:0">
+          Bases légales : exécution du contrat (fourniture du service de supervision), intérêt légitime (sécurité,
+          prévention des abus, journaux techniques) et consentement pour les cookies non strictement nécessaires
+          (aucun n'est utilisé à ce jour).
+        </p>
+      </section>
+
+      <section class="card">
+        <h2>3. Durées de conservation</h2>
+        <dl class="kv">
+          <dt>Pings — plan Free</dt>
+          <dd>30 jours glissants.</dd>
+          <dt>Pings — plan Pro</dt>
+          <dd>90 jours glissants.</dd>
+          <dt>Incidents résolus</dt>
+          <dd>Purge automatique après 180 jours par défaut.</dd>
+          <dt>Compte et configuration</dt>
+          <dd>Conservés tant que le compte est actif, puis supprimés sur demande.</dd>
+          <dt>Journaux techniques</dt>
+          <dd>Conservés le temps nécessaire à la sécurité et au diagnostic des incidents.</dd>
+        </dl>
+        <p style="margin-top:.8rem;margin-bottom:0">
+          La purge des événements et des incidents est exécutée automatiquement par le worker de supervision ; aucune
+          intervention manuelle n'est requise.
+        </p>
+      </section>
+
+      <section class="card">
+        <h2>4. Sous-traitants et destinataires</h2>
+        <p>Vos données peuvent être transmises aux prestataires suivants, strictement pour les besoins du service :</p>
+        <ul>
+          <li><strong>Supabase</strong> — authentification et base de données PostgreSQL (hébergement des données).</li>
+          <li>
+            <strong>Polar.sh</strong> — paiement et facturation en qualité de Merchant of Record pour les abonnements
+            Pro (9 EUR/mois).
+          </li>
+          <li><strong>Resend</strong> — acheminement des e-mails transactionnels (confirmation, alertes, digest).</li>
+          <li>
+            <strong>Telegram Bot API</strong> — envoi des alertes instantanées, uniquement si vous activez un canal
+            Telegram.
+          </li>
+          <li>
+            <strong>Webhooks que vous configurez</strong> — les alertes sont POSTées vers les URL de votre choix, qui
+            deviennent alors destinataires des données d'incident.
+          </li>
+        </ul>
+        <p style="margin-bottom:0">
+          Aucune donnée n'est vendue ni cédée à des fins publicitaires. Certains prestataires peuvent être situés hors
+          de l'Union européenne ; les transferts s'appuient alors sur les clauses contractuelles types de la Commission
+          européenne.
+        </p>
+      </section>
+
+      <section class="card">
+        <h2>5. Vos droits (RGPD)</h2>
+        <p>
+          Conformément au Règlement général sur la protection des données, vous disposez d'un droit d'accès, de
+          rectification, d'effacement, de limitation, d'opposition et de portabilité de vos données.
+        </p>
+        <p style="margin-bottom:0">
+          Pour exercer ces droits, écrivez à
+          <a class="text-link" href={`mailto:${contactEmail}`}>{contactEmail}</a>. Une réponse est apportée dans un
+          délai maximal d'un mois. Vous pouvez également introduire une réclamation auprès de la CNIL
+          (<span class="mono">cnil.fr</span>).
+        </p>
+      </section>
+
+      <section class="card">
+        <h2>6. Cookies et stockage local</h2>
+        <p>
+          Heartbeat n'utilise que des <strong>cookies techniques strictement nécessaires</strong> à l'authentification et
+          au maintien de votre session utilisateur. Aucun cookie publicitaire, analytique ou traceur tiers n'est
+          déposé.
+        </p>
+        <p style="margin-bottom:0">
+          Votre choix sur le bandeau d'information est mémorisé localement dans votre navigateur sous la clé
+          <span class="mono">localStorage</span> <span class="mono">hb_cookie_choice</span>. Cette valeur reste sur votre
+          appareil et peut être supprimée à tout moment en vidant le stockage local du site.
+        </p>
+      </section>
+
+      <section class="card">
+        <h2>7. Sécurité et contact</h2>
+        <p>
+          Les échanges avec le service sont chiffrés en transit (HTTPS), les secrets de webhook sont signés en HMAC et
+          l'accès aux données est restreint par des politiques de sécurité au niveau des lignes (RLS) de la base.
+        </p>
+        <p style="margin-bottom:0">
+          Pour toute question relative à cette politique :
+          <a class="text-link" href={`mailto:${contactEmail}`}>{contactEmail}</a>.
+        </p>
+        <dl class="kv" style="margin-top:.8rem">
+          <dt>Dernière mise à jour</dt>
+          <dd class="mono">{updatedAt}</dd>
+          <dt>Documents liés</dt>
+          <dd>
+            <a class="text-link" href="/terms">Terms of Service</a> ·
+            <a class="text-link" href="/mentions-legales">Mentions légales</a>
+          </dd>
+        </dl>
+      </section>
+    </div>
+  </div>
+</BaseLayout>

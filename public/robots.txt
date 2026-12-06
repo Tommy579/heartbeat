@@ -3,4 +3,4 @@ Allow: /
 Disallow: /dashboard/
 Disallow: /api/
 Disallow: /auth/
-Sitemap: /sitemap.xml
+Sitemap: https://heartbeat-web-production.up.railway.app/sitemap.xml
