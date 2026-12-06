@@ -43,7 +43,7 @@ describe('pages légales', () => {
 
   it('la page terms couvre le service, les plans et la facturation Polar', () => {
     const source = readFlat('src/pages/terms.astro');
-    expect(source).toContain('Terms of Service');
+    expect(source).toContain("Conditions d'utilisation");
     expect(source).toContain('3 monitors');
     expect(source).toContain('9 EUR / mois');
     expect(source).toContain('Polar.sh');
@@ -55,7 +55,7 @@ describe('pages légales', () => {
 
   it('la page privacy couvre les données, durées, sous-traitants et cookies', () => {
     const source = readFlat('src/pages/privacy.astro');
-    expect(source).toContain('Privacy Policy');
+    expect(source).toContain('Politique de confidentialité');
     expect(source).toContain('Supabase');
     expect(source).toContain('Polar.sh');
     expect(source).toContain('Resend');
@@ -67,8 +67,8 @@ describe('pages légales', () => {
 
   it('le footer expose les trois pages légales et le contact', () => {
     const layout = read('src/layouts/BaseLayout.astro');
-    expect(layout).toContain('<a href="/terms">Terms of Service</a>');
-    expect(layout).toContain('<a href="/privacy">Privacy Policy</a>');
+    expect(layout).toContain('<a href="/terms">Conditions d\'utilisation</a>');
+    expect(layout).toContain('<a href="/privacy">Confidentialité</a>');
     expect(layout).toContain('<a href="/mentions-legales">Mentions légales</a>');
     expect(layout).toContain('mailto:${contactEmail}');
   });
